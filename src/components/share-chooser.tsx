@@ -37,8 +37,8 @@ export function ShareChooser({ open, onClose, accuracy, maxStreak, onLinkedIn }:
 
   if (!open) return null;
 
-  const fullText = `I scored ${accuracy}% on Human or AI? Best streak: ${maxStreak}. Can you beat it? ${SITE_URL}`;
-  const copyText = `I scored ${accuracy}% on Human or AI? ${SITE_URL}`;
+  const fullText = `I scored ${accuracy}% on What's Human? Best streak: ${maxStreak}. Can you beat it? ${SITE_URL}`;
+  const copyText = `I scored ${accuracy}% on What's Human? ${SITE_URL}`;
 
   function openWindow(url: string) {
     window.open(url, "_blank", "noopener,noreferrer");
@@ -83,7 +83,7 @@ export function ShareChooser({ open, onClose, accuracy, maxStreak, onLinkedIn }:
   async function handleNative() {
     try {
       await navigator.share({
-        title: "Human or AI?",
+        title: "What's Human?",
         text: fullText,
         url: SITE_URL,
       });

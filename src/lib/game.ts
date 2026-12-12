@@ -17,8 +17,10 @@ export async function fetchRoundPhrases(excludeIds: string[] = [], length = ROUN
   const baseQuery = (source: SourceType) => {
     let q = supabase
       .from("phrases")
+      // Never ask for ai_model_internal: the model behind the phrases stays out of the browser
+      // (CLAUDE.md corpus rule 4; held by scripts/served-head.test.mjs and console-clean.test.mjs).
       .select(
-        "id, text, word_count, source_type, register, human_source, human_source_url, human_era, ai_model_internal, ai_prompt_id, tell_density, tells_present, approved",
+        "id, text, word_count, source_type, register, human_source, human_source_url, human_era, ai_prompt_id, tell_density, tells_present, approved",
       )
       .eq("approved", true)
       .eq("source_type", source)

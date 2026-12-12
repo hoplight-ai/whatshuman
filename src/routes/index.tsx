@@ -14,12 +14,12 @@ import { applyRoundStats, attachSessionToUser, ensureProfile, fetchProfile, getP
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Human or AI? — A perception game for the LLM era" },
+      { title: "What's Human? Guess whether a person or AI wrote each phrase" },
       {
         name: "description",
         content: "Can you tell human writing from AI writing? Vote on 30 short phrases and see how you compare.",
       },
-      { property: "og:title", content: "Human or AI?" },
+      { property: "og:title", content: "What's Human?" },
       { property: "og:description", content: "Can you tell the difference?" },
     ],
     links: [{ rel: "canonical", href: "https://whatshuman.vercel.app/" }],
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "WebSite",
-          name: "Human or AI?",
+          name: "What's Human?",
           url: "https://whatshuman.vercel.app/",
         }),
       },

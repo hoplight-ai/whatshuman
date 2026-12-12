@@ -8,9 +8,9 @@ import { ThemeToggle } from "@/components/theme-toggle";
 export const Route = createFileRoute("/leaderboard")({
   head: () => ({
     meta: [
-      { title: "Leaderboard — Human or AI?" },
+      { title: "Leaderboard: What's Human?" },
       { name: "description", content: "See who's reading sharpest. Top players ranked by accuracy and volume." },
-      { property: "og:title", content: "Leaderboard — Human or AI?" },
+      { property: "og:title", content: "Leaderboard: What's Human?" },
       { property: "og:description", content: "See who's reading sharpest." },
     ],
   }),

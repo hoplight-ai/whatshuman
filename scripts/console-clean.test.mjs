@@ -57,7 +57,7 @@ after(async () => {
   await new Promise((resolve) => server?.close(resolve));
 });
 
-async function consoleErrorsAt(path) {
+async function consoleErrorsAt(path, read) {
   const context = await browser.newContext();
   const page = await context.newPage();
   const errors = [];
@@ -68,13 +68,55 @@ async function consoleErrorsAt(path) {
   await page.goto(base + path, { waitUntil: "networkidle" });
   // Give hydration and the first effects time to report.
   await page.waitForTimeout(1000);
+  const seen = read ? await read(page) : null;
   await context.close();
-  return errors;
+  return read ? { errors, seen } : errors;
 }
 
-test("the home page loads with no console errors", async () => {
-  const errors = await consoleErrorsAt("/");
+// Whit, 2026-12-12 (items 20 and 23): the name a new player meets is What's Human?, and the
+// first screen says the first round is 10 phrases with more each round after.
+test("the first screen shows What's Human? and the true round line, with no console errors", async () => {
+  const { errors, seen } = await consoleErrorsAt("/", async (page) => {
+    await page.waitForSelector("h1", { timeout: 10000 });
+    return {
+      title: await page.title(),
+      h1: (await page.locator("h1").first().innerText()).trim(),
+      text: await page.locator("body").innerText(),
+    };
+  });
+  assert.equal(seen.title, "What's Human? Guess whether a person or AI wrote each phrase");
+  assert.equal(seen.h1, "What's Human?");
+  assert.ok(
+    seen.text.includes("You'll see 10 short phrases to start, one at a time, and more each round after."),
+    "the first screen's round line is not the approved one",
+  );
+  assert.ok(!seen.text.includes("30 short phrases"), "the first screen still promises 30 phrases");
   assert.deepEqual(errors, [], `console errors at /:\n${errors.join("\n")}`);
+});
+
+// whatshuman/CLAUDE.md, corpus rule 4: the model behind the phrases never reaches the browser.
+// Every database call is answered here, so the test writes no session row and reads nothing live;
+// it holds what the page asks for. The live response is read by the lane's live check.
+test("a round's phrase request never asks for the model column", async () => {
+  const context = await browser.newContext();
+  await context.addInitScript(() => window.localStorage.setItem("hoai_onboarded", "1"));
+  const phraseUrls = [];
+  await context.route(/supabase\.co\//, (route) => {
+    const url = route.request().url();
+    if (url.includes("/rest/v1/phrases")) phraseUrls.push(decodeURIComponent(url));
+    return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+  });
+  const page = await context.newPage();
+  await page.goto(base + "/", { waitUntil: "networkidle" });
+  await page.waitForTimeout(1000);
+  await context.close();
+  assert.ok(phraseUrls.length > 0, "the round never asked for phrases");
+  for (const u of phraseUrls) assert.ok(!u.includes("ai_model_internal"), `asked for the model column: ${u}`);
+});
+
+test("the leaderboard's title names What's Human?", async () => {
+  const { seen } = await consoleErrorsAt("/leaderboard", async (page) => ({ title: await page.title() }));
+  assert.equal(seen.title, "Leaderboard: What's Human?");
 });
 
 // The leaderboard's data view is missing from the live database (a 404 from Supabase,

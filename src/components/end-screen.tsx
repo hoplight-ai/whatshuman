@@ -361,7 +361,7 @@ const ShareCard = forwardRef<HTMLDivElement, ShareCardProps>(function ShareCard(
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div style={{ fontSize: "28px", fontWeight: 600, letterSpacing: "-0.01em" }}>Human or AI?</div>
+        <div style={{ fontSize: "28px", fontWeight: 600, letterSpacing: "-0.01em" }}>What's Human?</div>
         <div style={{ fontSize: "20px", color: "#94a3b8" }}>whatshuman.lovable.app</div>
       </div>
 

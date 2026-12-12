@@ -41,7 +41,6 @@ export interface Phrase {
   human_source: string | null;
   human_source_url: string | null;
   human_era: string | null;
-  ai_model_internal: string | null;
   ai_prompt_id: string | null;
   tell_density: number | null;
   tells_present: string[] | string | null;
