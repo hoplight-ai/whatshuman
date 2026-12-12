@@ -1,4 +1,4 @@
-import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { ClientOnly, Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import { Toaster } from "@/components/ui/sonner";
 
 import appCss from "../styles.css?url";
@@ -88,7 +88,17 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   return (
     <>
-      <Outlet />
+      {/*
+        The site is served as a single-page shell (vite.config.ts): the build renders this
+        root only, so the page slot in the served HTML is empty. When the page's code has
+        already loaded by the time React hydrates, the router fills that slot on the first
+        client render, and React threw error #418 (hydration mismatch) on most loads.
+        ClientOnly renders nothing while hydrating, matching the shell, then the page right
+        after, as before.
+      */}
+      <ClientOnly>
+        <Outlet />
+      </ClientOnly>
       <Toaster />
     </>
   );
