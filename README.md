@@ -1,6 +1,6 @@
 # What's Human?
 
-A party game about telling human writing from AI writing: players see a prompt and answers, vote on which answer a human wrote, and score against the room in timed rounds.
+A game where you read short phrases one at a time and guess whether a person or AI wrote each one. Two optional questions come first (your age and the kind of writing you do most) so your score can be compared with players like you.
 
 - **Stack:** the Lovable-built app, unchanged: TanStack Start (SPA mode) on Vite + React + Tailwind + shadcn/Radix + Supabase. Served on Vercel as static files from `dist/client` (see `vercel.json`).
 - **Target URL:** https://whatshuman.vercel.app
@@ -20,7 +20,7 @@ Push to `main`; the Vercel project is `whatshuman`.
 
 ## Where the data lives
 
-Supabase — rounds, answers, and votes. The browser uses the anon (public) key; row-level security is the boundary. A known fixed bug to be aware of when touching votes: duplicate vote inserts (fixed in the superseded `whatshuman-2d088e16` lineage).
+Supabase: the phrases, play sessions, votes, the reasons players give for a vote, player profiles and the leaderboard. The browser uses the anon (public) key; row-level security is the boundary. A known fixed bug to be aware of when touching votes: duplicate vote inserts (fixed in the superseded `whatshuman-2d088e16` lineage).
 
 ## Status
 
