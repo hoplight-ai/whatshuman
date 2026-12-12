@@ -22,6 +22,18 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Human or AI?" },
       { property: "og:description", content: "Can you tell the difference?" },
     ],
+    links: [{ rel: "canonical", href: "https://whatshuman.vercel.app/" }],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "Human or AI?",
+          url: "https://whatshuman.vercel.app/",
+        }),
+      },
+    ],
   }),
   component: Index,
 });
