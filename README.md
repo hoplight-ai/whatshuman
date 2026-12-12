@@ -1,6 +1,6 @@
 # What's Human?
 
-A game where you read short phrases one at a time and guess whether a person or AI wrote each one. Two optional questions come first (your age and the kind of writing you do most) so your score can be compared with players like you.
+A game where you read short phrases one at a time and guess whether a person or AI wrote each one. Two optional questions come first: your age and the kind of writing you do most.
 
 - **Stack:** the Lovable-built app, unchanged: TanStack Start (SPA mode) on Vite + React + Tailwind + shadcn/Radix + Supabase. Served on Vercel as static files from `dist/client` (see `vercel.json`).
 - **Target URL:** https://whatshuman.vercel.app
