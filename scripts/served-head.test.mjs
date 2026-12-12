@@ -111,6 +111,8 @@ test("the page title and every name tag say What's Human?", () => {
   assert.deepEqual(metas(html, "name", "twitter:title"), [NAME]);
   assert.deepEqual(metas(html, "name", "apple-mobile-web-app-title"), [NAME]);
   assert.ok(!decode(html).includes("Human or AI?"), "the old name is still in the served page");
+  // The first round is 10 phrases, so no tag or word in the page may promise 30 (code review round 2).
+  assert.ok(!/\b30 (short )?phrases\b/.test(decode(html)), "the served page still promises 30 phrases");
   assert.ok(!html.includes("\u2014"), "an em dash is in the served page");
 });
 

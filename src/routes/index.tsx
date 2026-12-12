@@ -17,7 +17,7 @@ export const Route = createFileRoute("/")({
       { title: "What's Human? Guess whether a person or AI wrote each phrase" },
       {
         name: "description",
-        content: "Can you tell human writing from AI writing? Vote on 30 short phrases and see how you compare.",
+        content: "Can you tell human writing from AI writing? Vote on short phrases and see how you compare.",
       },
       { property: "og:title", content: "What's Human?" },
       { property: "og:description", content: "Can you tell the difference?" },
