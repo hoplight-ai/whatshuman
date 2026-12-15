@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "node --test scripts/served-head.test.mjs scripts/console-clean.test.mjs"
+    "test": "node --test scripts/served-head.test.mjs scripts/console-clean.test.mjs scripts/crawler.test.mjs",
+    "test:crawler": "node scripts/crawler.test.mjs"
   },
   "dependencies": {
     "@cloudflare/vite-plugin": "^1.25.5",

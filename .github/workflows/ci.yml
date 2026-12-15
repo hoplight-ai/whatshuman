@@ -49,3 +49,9 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: npm run build
+
+      # BOTCOUNT1, 2026-12-14. The crawler count in middleware.js: the fixed list, no visitor data in
+      # the row, and the middleware never answers a request. No network.
+      - name: crawler count
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:crawler
