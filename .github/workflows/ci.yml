@@ -50,6 +50,11 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
         run: npm run build
 
+      # 2026-12-18. What a crawler reads from the build: robots.txt, llms.txt, sitemap, head tags.
+      - name: served head
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --test scripts/served-head.test.mjs
+
       # BOTCOUNT1, 2026-12-14. The crawler count in middleware.js: the fixed list, no visitor data in
       # the row, and the middleware never answers a request. No network.
       - name: crawler count
