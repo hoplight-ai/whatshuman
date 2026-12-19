@@ -42,6 +42,7 @@ jobs:
         run: npm ci
 
       - name: build
+        id: build
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           # 2026-09-25: the app is the restored Lovable build (Vite), which reads VITE_* names.
@@ -52,7 +53,7 @@ jobs:
 
       # 2026-12-18. What a crawler reads from the build: robots.txt, llms.txt, sitemap, head tags.
       - name: served head
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: node --test scripts/served-head.test.mjs
 
       # BOTCOUNT1, 2026-12-14. The crawler count in middleware.js: the fixed list, no visitor data in

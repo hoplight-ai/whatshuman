@@ -12,7 +12,7 @@
 ## What goes in
 
 - Your vote on each phrase: Human or AI.
-- Optional: the words that gave it away, tapped on the phrase or typed as a note.
+- Optional, after a right call: the words that gave it away, tapped on the phrase or typed as a note.
 - Optional, before the first round: your age bracket and the kind of writing you do most (academic, business, journalism, marketing, creative, casual or other), so your results can be compared with players like you.
 - Optional: an email address and a username, to save your score and appear on the leaderboard.
 

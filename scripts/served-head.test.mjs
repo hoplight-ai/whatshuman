@@ -63,7 +63,7 @@ const AI_BOTS = ["OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot
 test("robots.txt names and allows every answer-engine crawler and disallows nothing", () => {
   const body = read("robots.txt");
   for (const bot of AI_BOTS) {
-    assert.match(body, new RegExp(`^User-agent: ${bot}\\nAllow: /$`, "m"), `${bot} not allowed`);
+    assert.match(body, new RegExp(`^User-agent: ${bot}\\r?\\nAllow: /\\r?$`, "m"), `${bot} not allowed`);
   }
   assert.doesNotMatch(body, /^Disallow:/m);
 });
@@ -74,7 +74,7 @@ test("llms.txt is a real file in llmstxt.org shape that never names the AI model
   assert.match(body, /^# What's Human\?\n\n> \S/, "needs an H1 title then a > summary");
   assert.ok(body.includes(SITE), "llms.txt should link the home page");
   assert.doesNotMatch(body, /qwen|gpt|claude|llama|gemini|mistral/i, "never name the model");
-  assert.doesNotMatch(body, /\$\d|free\b/i, "the site states no price");
+  assert.doesNotMatch(body, /\$\d|\bfree\b/i, "the site states no price");
 });
 
 test("sitemap.xml lists exactly one address, the home page", () => {
