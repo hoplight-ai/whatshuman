@@ -90,6 +90,8 @@ function RootShell({ children }: { children: React.ReactNode }) {
         <Scripts />
         {/* Visit counting (Whit, 2026-12-12): page views, time on page and outbound clicks into his own log. No cookie, nothing stored in the browser. */}
         <script src="https://hoplight.ai/kit/signal.js" data-site="whatshuman" defer></script>
+        {/* More from Hoplight (2026-12-21): one line at the foot naming another Hoplight tool about AI. */}
+        <script src="https://hoplight.ai/kit/more.js" data-site="whatshuman" defer></script>
       </body>
     </html>
   );
