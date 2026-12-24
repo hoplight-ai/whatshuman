@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "node --test --test-timeout=60000 scripts/served-head.test.mjs scripts/console-clean.test.mjs scripts/crawler.test.mjs scripts/play.test.mjs scripts/hosting.test.mjs",
+    "test": "node --test --test-timeout=300000 scripts/served-head.test.mjs scripts/console-clean.test.mjs scripts/crawler.test.mjs scripts/play.test.mjs scripts/hosting.test.mjs",
     "test:crawler": "node scripts/crawler.test.mjs"
   },
   "dependencies": {

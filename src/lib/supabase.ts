@@ -16,7 +16,14 @@ async function fetchOnce(input: RequestInfo | URL, init: RequestInit): Promise<R
   if (init.signal?.aborted) abort();
   init.signal?.addEventListener("abort", abort, { once: true });
   try {
-    return await fetch(input, { ...init, signal: controller.signal });
+    const res = await fetch(input, { ...init, signal: controller.signal });
+    // Read the reply here, while the timer still runs: a connection can also stall half-way through.
+    const body = await res.arrayBuffer();
+    return new Response(body.byteLength ? body : null, {
+      status: res.status,
+      statusText: res.statusText,
+      headers: res.headers,
+    });
   } finally {
     clearTimeout(timer);
   }

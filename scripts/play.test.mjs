@@ -3,6 +3,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { chromium } from "playwright";
 import { fakeDatabase, makePhrases, startSite } from "./fake-site.mjs";
 
@@ -372,23 +373,53 @@ test("tipoff words still show once a phrase has many votes", async () => {
   await context.close();
 });
 
-test("a username with an underscore is checked as typed", async () => {
-  // The sign-up box is not reachable yet, so its check is run on its own.
+// One file of the app's own code, run here instead of in a page.
+async function loadModule(name, databaseUrl) {
   const { build } = await import("esbuild");
   const out = await build({
-    entryPoints: [new URL("../src/lib/profiles.ts", import.meta.url).pathname],
+    entryPoints: [new URL(`../src/lib/${name}.ts`, import.meta.url).pathname],
     bundle: true,
     write: false,
     format: "esm",
     platform: "node",
     define: {
-      "import.meta.env.VITE_SUPABASE_URL": '"https://db.example"',
-      "import.meta.env.VITE_SUPABASE_ANON_KEY": '"key"',
+      "import.meta.env": JSON.stringify({
+        VITE_SUPABASE_URL: databaseUrl,
+        VITE_SUPABASE_ANON_KEY: "key",
+      }),
     },
     banner: {
       js: 'import { createRequire } from "node:module"; const require = createRequire("/");',
     },
   });
+  return import(
+    `data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`
+  );
+}
+
+test("a vote whose reply stops half-way is given up on too", async () => {
+  const server = createServer((_, res) => {
+    res.writeHead(201, { "content-type": "application/json" });
+    res.write('{"id":');
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const { recordVote } = await loadModule("game", `http://127.0.0.1:${server.address().port}`);
+  const vote = recordVote({ session_id: "s", phrase_id: "p", vote: "ai", was_correct: true });
+  const result = await Promise.race([
+    vote.then(
+      () => "saved",
+      () => "gave up",
+    ),
+    new Promise((r) => setTimeout(r, 15000, "still waiting")),
+  ]);
+  server.closeAllConnections();
+  server.close();
+  assert.equal(result, "gave up");
+});
+
+test("a username with an underscore is checked as typed", async () => {
+  // The sign-up box is not reachable yet, so its check is run on its own.
+  const { isUsernameAvailable } = await loadModule("profiles", "https://db.example");
   const realFetch = globalThis.fetch;
   let asked;
   globalThis.fetch = async (url) => (
@@ -396,9 +427,6 @@ test("a username with an underscore is checked as typed", async () => {
     new Response("[]", { status: 200 })
   );
   try {
-    const { isUsernameAvailable } = await import(
-      `data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString("base64")}`
-    );
     await isUsernameAvailable("a_b");
   } finally {
     globalThis.fetch = realFetch;

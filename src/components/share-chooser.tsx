@@ -85,7 +85,8 @@ export function ShareChooser({ open, onClose, accuracy, maxStreak, onLinkedIn }:
     try {
       await navigator.share({
         title: "What's Human?",
-        text: fullText, // already ends with the address
+        text: fullText.replace(` ${SITE_URL}`, ""), // the address goes once, as the link
+        url: SITE_URL,
       });
     } catch (e) {
       // User cancelled or share failed — silent
