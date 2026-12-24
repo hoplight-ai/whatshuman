@@ -1,4 +1,5 @@
 import { supabase, type Phrase, type SourceType, type Register } from "./supabase";
+import { readStored, writeStored } from "./storage";
 
 const envLen = Number(import.meta.env.VITE_ROUND_LENGTH);
 export const ROUND_LENGTH = Number.isFinite(envLen) && envLen > 0 ? Math.floor(envLen) : 10;
@@ -9,49 +10,83 @@ export function nextRoundLength(current: number): number {
   return Math.min(current + ROUND_INCREMENT, MAX_ROUND_LENGTH);
 }
 
-// Pre-fetch the round's phrases once: balance ~50/50 human/AI, exclude already-seen ids.
-export async function fetchRoundPhrases(excludeIds: string[] = [], length = ROUND_LENGTH): Promise<Phrase[]> {
-  const perSide = Math.ceil(length / 2);
-  const POOL = Math.max(perSide * 4, 40);
+const PAGE = 1000; // the database returns at most this many rows a reply
+const idCache = new Map<SourceType, string[]>();
 
-  const baseQuery = (source: SourceType) => {
-    let q = supabase
+// Every approved phrase id on one side, read once a visit. The whole list is needed to draw fairly:
+// a limited query returns the same first rows of the table every time.
+async function approvedIds(source: SourceType): Promise<string[]> {
+  const cached = idCache.get(source);
+  if (cached) return cached;
+  const ids: string[] = [];
+  for (;;) {
+    const { data, count, error } = await supabase
       .from("phrases")
-      // Never ask for ai_model_internal: the model behind the phrases stays out of the browser
-      // (CLAUDE.md corpus rule 4; held by scripts/served-head.test.mjs and console-clean.test.mjs).
-      .select(
-        "id, text, word_count, source_type, register, human_source, human_source_url, human_era, ai_prompt_id, tell_density, tells_present, approved",
-      )
+      .select("id", { count: "exact" })
       .eq("approved", true)
       .eq("source_type", source)
-      .limit(POOL);
-    if (excludeIds.length > 0) {
-      q = q.not("id", "in", `(${excludeIds.join(",")})`);
-    }
-    return q;
-  };
+      .order("id")
+      .range(ids.length, ids.length + PAGE - 1);
+    if (error) throw error;
+    ids.push(...(data ?? []).map((r) => r.id as string));
+    if (!data?.length || ids.length >= (count ?? 0)) break;
+  }
+  if (ids.length > 0) idCache.set(source, ids);
+  return ids;
+}
 
-  const [humanRes, aiRes] = await Promise.all([baseQuery("human"), baseQuery("ai")]);
+// Phrases this browser has voted on. A session gets one vote per phrase, so showing one again
+// throws the second vote away.
+const SEEN_KEY = "hoai_seen_phrases";
 
-  if (humanRes.error) throw humanRes.error;
-  if (aiRes.error) throw aiRes.error;
+function seenIds(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(readStored(SEEN_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
 
-  const humans = shuffle(humanRes.data ?? []) as Phrase[];
-  const ais = shuffle(aiRes.data ?? []) as Phrase[];
+export function markSeen(phraseId: string): void {
+  const seen = seenIds();
+  if (!seen.includes(phraseId)) writeStored(SEEN_KEY, JSON.stringify([...seen, phraseId]));
+}
 
-  const out: Phrase[] = [];
+// Pre-fetch the round's phrases once: balance ~50/50 human/AI, unseen phrases first.
+export async function fetchRoundPhrases(length = ROUND_LENGTH): Promise<Phrase[]> {
+  const [humanIds, aiIds] = await Promise.all([approvedIds("human"), approvedIds("ai")]);
+  const seen = new Set(seenIds());
+  const unseenFirst = (ids: string[]) => [
+    ...shuffle(ids.filter((id) => !seen.has(id))),
+    ...shuffle(ids.filter((id) => seen.has(id))),
+  ];
+  const humans = unseenFirst(humanIds);
+  const ais = unseenFirst(aiIds);
+
+  const picked: string[] = [];
   let hi = 0;
   let ai = 0;
-  while (out.length < length && (hi < humans.length || ai < ais.length)) {
-    if (hi < humans.length && (out.length % 2 === 0 || ai >= ais.length)) {
-      out.push(humans[hi++]);
-    } else if (ai < ais.length) {
-      out.push(ais[ai++]);
-    } else if (hi < humans.length) {
-      out.push(humans[hi++]);
+  while (picked.length < length && (hi < humans.length || ai < ais.length)) {
+    if (hi < humans.length && (picked.length % 2 === 0 || ai >= ais.length)) {
+      picked.push(humans[hi++]);
+    } else {
+      picked.push(ais[ai++]);
     }
   }
-  return shuffle(out).slice(0, length);
+  if (picked.length === 0) return [];
+
+  const { data, error } = await supabase
+    .from("phrases")
+    // Never ask for ai_model_internal: the model behind the phrases stays out of the browser
+    // (CLAUDE.md corpus rule 4; held by scripts/served-head.test.mjs and console-clean.test.mjs).
+    .select(
+      "id, text, word_count, source_type, register, human_source, human_source_url, human_era, ai_prompt_id, tell_density, tells_present, approved",
+    )
+    .eq("approved", true)
+    .in("id", picked);
+  if (error) throw error;
+  return shuffle((data ?? []) as Phrase[]);
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -83,15 +118,14 @@ export async function getCommunitySplit(phraseId: string): Promise<CommunitySpli
       .eq("phrase_id", phraseId)
       .eq("vote", "ai"),
   ]);
+  if (humanRes.error) throw humanRes.error;
+  if (aiRes.error) throw aiRes.error;
   const human = humanRes.count ?? 0;
   const ai = aiRes.count ?? 0;
   const total = human + ai;
   if (total === 0) return { human_pct: 50, ai_pct: 50, total: 0 };
-  return {
-    human_pct: Math.round((human / total) * 100),
-    ai_pct: Math.round((ai / total) * 100),
-    total,
-  };
+  const human_pct = Math.round((human / total) * 100);
+  return { human_pct, ai_pct: 100 - human_pct, total };
 }
 
 export interface VoteRecord {
@@ -155,20 +189,12 @@ export async function getTopClickedWordIndices(
   topPct = 0.3,
 ): Promise<Set<number>> {
   try {
-    // Get all correct vote ids for this phrase
-    const { data: voteRows, error: voteErr } = await supabase
-      .from("votes")
-      .select("id")
-      .eq("phrase_id", phraseId)
-      .eq("was_correct", true);
-    if (voteErr) throw voteErr;
-    const voteIds = (voteRows ?? []).map((r) => r.id as string);
-    if (voteIds.length === 0) return new Set();
-
+    // Joined in the database: listing every vote id in the address breaks once a phrase is popular.
     const { data: explRows, error: explErr } = await supabase
       .from("vote_explanations")
-      .select("clicked_word_indices")
-      .in("vote_id", voteIds);
+      .select("clicked_word_indices, votes!inner(phrase_id, was_correct)")
+      .eq("votes.phrase_id", phraseId)
+      .eq("votes.was_correct", true);
     if (explErr) throw explErr;
 
     const counts = new Map<number, number>();
@@ -190,21 +216,22 @@ export async function getTopClickedWordIndices(
   }
 }
 
-export interface SessionUpsert {
+export interface SessionRow {
   id: string;
   age_bucket?: string | null;
   primary_register?: Register | null;
 }
 
-export async function upsertSession(s: SessionUpsert) {
-  const { error } = await supabase.from("sessions").upsert(s, { onConflict: "id" });
-  if (error) {
-    console.error("[upsertSession] Supabase upsert failed:", {
+// Creates the session row. Insert-only on purpose: the browser never needs to read or rewrite a
+// session, so the database can refuse both. A row that is already there counts as success.
+export async function createSession(s: SessionRow) {
+  const { error } = await supabase.from("sessions").insert(s);
+  if (error && error.code !== "23505") {
+    console.error("[createSession] Supabase insert failed:", {
       code: error.code,
       message: error.message,
       details: error.details,
       hint: error.hint,
-      payload: s,
     });
     throw error;
   }

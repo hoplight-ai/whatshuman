@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import type { Phrase, SourceType } from "@/lib/supabase";
 import { getCommunitySplit, getTopClickedWordIndices, type CommunitySplit } from "@/lib/game";
@@ -41,16 +41,6 @@ export function PhraseCard({
   const [savingExplanation, setSavingExplanation] = useState(false);
   const [topClicked, setTopClicked] = useState<Set<number>>(new Set());
 
-  // Reset when phrase changes
-  useEffect(() => {
-    setVote(null);
-    setSplit(null);
-    setClickedWords(new Set());
-    setQualitative("");
-    setSavingExplanation(false);
-    setTopClicked(new Set());
-  }, [phrase.id]);
-
   // "Streak broken (was N)" — show on entry of a new card, fade after 1.5s
   useEffect(() => {
     if (brokenStreak && brokenStreak >= 5) {
@@ -61,10 +51,17 @@ export function PhraseCard({
     setShowBroken(false);
   }, [phrase.id, brokenStreak]);
 
+  // The vote buttons appear where the "next" button just was. Ignore taps for a moment, so the
+  // second half of a double tap does not vote on a phrase nobody has read.
+  const shownAt = useRef(0);
+  useEffect(() => {
+    shownAt.current = performance.now();
+  }, []);
+
   const correct = vote !== null && vote === phrase.source_type;
 
   async function handleVote(v: SourceType) {
-    if (vote !== null) return;
+    if (vote !== null || performance.now() - shownAt.current < 350) return;
     setVote(v);
     const isCorrect = v === phrase.source_type;
     onVote(v, isCorrect);
@@ -87,8 +84,8 @@ export function PhraseCard({
 
   return (
     <div key={phrase.id} className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-6 py-8 fade-in">
-      {/* Top stat bar */}
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
+      {/* Top stat bar. On narrow screens the padding keeps it clear of the fixed theme button. */}
+      <div className="flex items-center justify-between pr-10 text-xs text-muted-foreground min-[560px]:pr-0">
         <span>
           {index + 1} / {total}
         </span>
@@ -196,7 +193,7 @@ export function PhraseCard({
               onChange={(e) => setQualitative(e.target.value.slice(0, 500))}
               maxLength={500}
               rows={2}
-              className="mt-1 w-full resize-none rounded-lg border border-border bg-background p-2 text-sm text-foreground focus:border-foreground focus:outline-none"
+              className="mt-1 w-full resize-none rounded-lg border border-border bg-background p-2 text-base text-foreground focus:border-foreground focus:outline-none sm:text-sm"
               placeholder="Tap the words above, or say it here (optional)"
             />
             <p className="mt-1 text-right text-[10px] text-muted-foreground">{qualitative.length}/500</p>

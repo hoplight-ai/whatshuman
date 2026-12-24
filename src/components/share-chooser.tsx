@@ -11,7 +11,7 @@ interface Props {
   onLinkedIn: () => void | Promise<void>;
 }
 
-const SITE_URL = "https://whatshuman.lovable.app";
+export const SITE_URL = "https://whatshuman.vercel.app";
 
 function isMobile(): boolean {
   if (typeof navigator === "undefined") return false;
@@ -45,19 +45,20 @@ export function ShareChooser({ open, onClose, accuracy, maxStreak, onLinkedIn }:
   }
 
   async function handleLinkedIn() {
+    const url = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(SITE_URL)}&summary=${encodeURIComponent(fullText)}`;
+    // Open first: phones block a window that opens after a wait instead of during the tap.
+    openWindow(url);
     try {
       await onLinkedIn();
     } catch (e) {
       console.error("[share] LinkedIn PNG step failed:", e);
     }
-    const url = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(SITE_URL)}&summary=${encodeURIComponent(fullText)}`;
-    openWindow(url);
     onClose();
   }
 
   function handleTwitter() {
     const text = `${fullText} #HumanOrAI`;
-    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(SITE_URL)}`;
+    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
     openWindow(url);
     onClose();
   }
@@ -84,7 +85,7 @@ export function ShareChooser({ open, onClose, accuracy, maxStreak, onLinkedIn }:
     try {
       await navigator.share({
         title: "What's Human?",
-        text: fullText,
+        text: fullText.replace(` ${SITE_URL}`, ""), // the address goes once, as the link
         url: SITE_URL,
       });
     } catch (e) {
@@ -100,7 +101,7 @@ export function ShareChooser({ open, onClose, accuracy, maxStreak, onLinkedIn }:
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm rounded-2xl border border-border bg-card p-2 shadow-xl"
+        className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl border border-border bg-card p-2 shadow-xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

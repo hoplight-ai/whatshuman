@@ -7,7 +7,8 @@ import { EndScreen, type VoteLog } from "@/components/end-screen";
 import type { Phrase, SourceType } from "@/lib/supabase";
 import { supabaseConfigured } from "@/lib/supabase";
 import { getSessionId } from "@/lib/session";
-import { fetchRoundPhrases, recordVote, recordVoteExplanation, upsertSession, ROUND_LENGTH, nextRoundLength } from "@/lib/game";
+import { createSession, fetchRoundPhrases, markSeen, recordVote, recordVoteExplanation, ROUND_LENGTH, nextRoundLength } from "@/lib/game";
+import { readStored, writeStored } from "@/lib/storage";
 import { useAuthUser, signOut } from "@/lib/auth";
 import { applyRoundStats, attachSessionToUser, ensureProfile, fetchProfile, getPendingSignup, clearPendingSignup, type UserProfile } from "@/lib/profiles";
 
@@ -131,18 +132,18 @@ function Index() {
       setStage("error");
       return;
     }
-    const onboarded = typeof window !== "undefined" && window.localStorage.getItem(ONBOARD_KEY);
+    const onboarded = readStored(ONBOARD_KEY);
     if (onboarded) startRound(ROUND_LENGTH, 1);
     else setStage("onboarding");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function startRound(length: number, roundNum: number, prevSeenIds: string[] = []) {
+  async function startRound(length: number, roundNum: number) {
     setStage("loading");
     try {
       const sid = getSessionId();
       try {
-        await upsertSession({ id: sid });
+        await createSession({ id: sid });
       } catch (e) {
         // Session insert failure is fatal — votes can't be recorded without it.
         const msg = e instanceof Error ? e.message : "Failed to create session.";
@@ -151,7 +152,7 @@ function Index() {
         return;
       }
 
-      const list = await fetchRoundPhrases(prevSeenIds, length);
+      const list = await fetchRoundPhrases(length);
       if (list.length === 0) {
         setErrorMsg("No approved phrases available.");
         setStage("error");
@@ -177,10 +178,11 @@ function Index() {
   }
 
   async function handleOnboardingDone(r: OnboardingResult) {
-    window.localStorage.setItem(ONBOARD_KEY, "1");
+    setStage("loading"); // takes the buttons away, so a second tap cannot start a second round
+    writeStored(ONBOARD_KEY, "1");
     try {
       const sid = getSessionId();
-      await upsertSession({ id: sid, age_bucket: r.age_bucket, primary_register: r.primary_register });
+      await createSession({ id: sid, age_bucket: r.age_bucket, primary_register: r.primary_register });
     } catch {
       // Demographics write is non-blocking; startRound will retry the base session row.
     }
@@ -197,6 +199,7 @@ function Index() {
       return;
     }
     attemptedVotesRef.current.add(voteKey);
+    markSeen(phrase.id);
     setVotes((prev) => [...prev, { phrase, vote, correct }]);
     // Update streak: increment on correct, capture broken streak on wrong
     if (correct) {
@@ -255,12 +258,16 @@ function Index() {
   }
 
   function handlePlayAgain() {
-    const seen = votes.map((v) => v.phrase.id);
     const finishedAccuracy =
       votes.length === 0 ? 0 : Math.round((votes.filter((v) => v.correct).length / votes.length) * 100);
     setPrevAccuracy(finishedAccuracy);
-    startRound(nextRoundLength(roundLength), roundNumber + 1, seen);
+    startRound(nextRoundLength(roundLength), roundNumber + 1);
   }
+
+  // Each phrase and the results start at the top; otherwise a scrolled phone opens them part-way down.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [stage, idx]);
 
   // Running accuracy reflects all votes cast so far in this round
   const accuracy =
@@ -313,6 +320,7 @@ function Index() {
 
       {stage === "playing" && phrases[idx] && (
         <PhraseCard
+          key={phrases[idx].id} // a new card per phrase, so a late reply for the last one cannot land on it
           phrase={phrases[idx]}
           index={idx}
           total={phrases.length}

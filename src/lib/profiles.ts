@@ -70,7 +70,8 @@ export async function isUsernameAvailable(username: string): Promise<boolean> {
   const { data, error } = await supabase
     .from("user_profiles")
     .select("user_id")
-    .ilike("username", username)
+    // "_" and "%" are wildcards here; without the escape, a_b reads as taken when only axb is.
+    .ilike("username", username.replace(/[\\%_]/g, "\\$&"))
     .limit(1);
   if (error) {
     console.error("[isUsernameAvailable] failed:", error);

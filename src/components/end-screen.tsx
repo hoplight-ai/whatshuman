@@ -2,7 +2,7 @@ import { forwardRef, useRef, useState } from "react";
 import html2canvas from "html2canvas";
 import type { Phrase, Register, SourceType } from "@/lib/supabase";
 import { lookupTell } from "@/lib/tells";
-import { ShareChooser } from "@/components/share-chooser";
+import { ShareChooser, SITE_URL } from "@/components/share-chooser";
 import { SignupModal } from "@/components/signup-modal";
 
 export interface VoteLog {
@@ -86,7 +86,8 @@ function normalizeTellsPresent(input: string[] | string | null | undefined): str
 }
 
 function biggestTrick(votes: VoteLog[]): { id: string; name: string; count: number } | null {
-  const wrong = votes.filter((v) => !v.correct);
+  // Only AI writing carries AI tells; a human phrase taken for AI is not one of its tricks.
+  const wrong = votes.filter((v) => !v.correct && v.phrase.source_type === "ai");
   const counts = new Map<string, number>();
   for (const v of wrong) {
     for (const t of normalizeTellsPresent(v.phrase.tells_present)) {
@@ -139,11 +140,29 @@ export function EndScreen({
   // to LinkedIn (LinkedIn's share-offsite endpoint can't accept the image directly).
   async function generateLinkedInPng(): Promise<void> {
     if (!shareCardRef.current) return;
-    const canvas = await html2canvas(shareCardRef.current, {
-      backgroundColor: "#0b0f17",
-      scale: 2,
-      useCORS: true,
-    });
+    // html2canvas measures text with an <img> it adds to the body; the site's block-level images
+    // throw that off and drop every line of text a few pixels.
+    const probeStyle = document.createElement("style");
+    probeStyle.textContent = "body>div>img{display:inline!important}";
+    document.head.append(probeStyle);
+    let canvas: HTMLCanvasElement;
+    try {
+      canvas = await html2canvas(shareCardRef.current, {
+        backgroundColor: "#0b0f17",
+        scale: 2,
+        useCORS: true,
+        // It cannot read the site's oklch colours and fails on the first one. The card sets its own
+        // colours, so the copy it draws from drops the page background and inherited border colour.
+        onclone: (doc) => {
+          const style = doc.createElement("style");
+          style.textContent =
+            "html,body{background:#0b0f17!important}*,::before,::after{border-color:#0b0f17}";
+          doc.head.append(style);
+        },
+      });
+    } finally {
+      probeStyle.remove();
+    }
     await new Promise<void>((resolve) => {
       canvas.toBlob((blob) => {
         if (!blob) return resolve();
@@ -362,7 +381,7 @@ const ShareCard = forwardRef<HTMLDivElement, ShareCardProps>(function ShareCard(
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ fontSize: "28px", fontWeight: 600, letterSpacing: "-0.01em" }}>What's Human?</div>
-        <div style={{ fontSize: "20px", color: "#94a3b8" }}>whatshuman.lovable.app</div>
+        <div style={{ fontSize: "20px", color: "#94a3b8" }}>{SITE_URL.replace("https://", "")}</div>
       </div>
 
       <div>

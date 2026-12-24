@@ -1,3 +1,5 @@
+import { readStored, removeStored, writeStored } from "./storage";
+
 // Anonymous session: UUID stored in localStorage. No auth.
 const KEY = "hoai_session_id";
 
@@ -13,15 +15,15 @@ function uuid(): string {
 
 export function getSessionId(): string {
   if (typeof window === "undefined") return "";
-  let id = window.localStorage.getItem(KEY);
+  let id = readStored(KEY);
   if (!id) {
     id = uuid();
-    window.localStorage.setItem(KEY, id);
+    writeStored(KEY, id);
   }
   return id;
 }
 
 export function clearSession() {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(KEY);
+  removeStored(KEY);
 }

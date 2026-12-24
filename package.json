@@ -4,13 +4,14 @@
   "sideEffects": false,
   "type": "module",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "dev": "vite dev",
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "node --test scripts/served-head.test.mjs scripts/console-clean.test.mjs scripts/crawler.test.mjs",
+    "test": "node --test --test-timeout=300000 scripts/served-head.test.mjs scripts/console-clean.test.mjs scripts/crawler.test.mjs scripts/play.test.mjs scripts/hosting.test.mjs",
     "test:crawler": "node scripts/crawler.test.mjs"
   },
   "dependencies": {
@@ -68,8 +69,7 @@
     "tailwindcss": "^4.2.1",
     "tw-animate-css": "^1.3.4",
     "vaul": "^1.1.2",
-    "vite-tsconfig-paths": "^6.0.2",
-    "zod": "^3.24.2"
+    "vite-tsconfig-paths": "^6.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",

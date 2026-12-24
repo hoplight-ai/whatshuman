@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { readStored, writeStored } from "@/lib/storage";
 
 const KEY = "hoai_theme";
 type Theme = "dark" | "light";
@@ -13,7 +14,7 @@ export function useTheme() {
   const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
-    const stored = (typeof window !== "undefined" && window.localStorage.getItem(KEY)) as Theme | null;
+    const stored = readStored(KEY) as Theme | null;
     const initial: Theme = stored ?? "light";
     setTheme(initial);
     applyTheme(initial);
@@ -22,7 +23,7 @@ export function useTheme() {
   const toggle = useCallback(() => {
     setTheme((prev) => {
       const next: Theme = prev === "dark" ? "light" : "dark";
-      window.localStorage.setItem(KEY, next);
+      writeStored(KEY, next);
       applyTheme(next);
       return next;
     });
