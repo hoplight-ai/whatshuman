@@ -61,3 +61,13 @@ jobs:
       - name: crawler count
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:crawler
+
+      # 2026-12-24. The hosting rules, then the game played in a real browser against a stand-in
+      # database: no live service is contacted.
+      - name: hosting rules
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --test scripts/hosting.test.mjs
+
+      - name: play the game
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npx playwright install --with-deps chromium && node --test scripts/play.test.mjs
