@@ -5,6 +5,37 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 export const supabaseConfigured = Boolean(url && anonKey);
 
+// A phone that loses its connection mid-request can wait forever for a reply. Give up after 12
+// seconds, so the player gets the "couldn't save" message and a way on, not a stuck button.
+const REQUEST_TIMEOUT_MS = 12_000;
+
+async function fetchOnce(input: RequestInfo | URL, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  const timer = setTimeout(abort, REQUEST_TIMEOUT_MS);
+  if (init.signal?.aborted) abort();
+  init.signal?.addEventListener("abort", abort, { once: true });
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// One dropped request on a moving phone should not end the game: a data request that fails without
+// a reply is tried once more. A repeat is safe; the database keeps one session row per player and
+// one vote per phrase. Timeouts and sign-in requests are not repeated.
+async function fetchForPhones(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  try {
+    return await fetchOnce(input, init);
+  } catch (e) {
+    const timedOut = e instanceof DOMException && e.name === "AbortError";
+    if (timedOut || !String(input).includes("/rest/v1/")) throw e;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return fetchOnce(input, init);
+  }
+}
+
 // Only create a real client when env is set. Otherwise export a proxy that throws
 // only if any method is actually called — module import stays safe.
 export const supabase: SupabaseClient = supabaseConfigured
@@ -15,6 +46,7 @@ export const supabase: SupabaseClient = supabaseConfigured
         detectSessionInUrl: true,
         storageKey: "hoai_auth",
       },
+      global: { fetch: fetchForPhones },
     })
   : (new Proxy(
       {},

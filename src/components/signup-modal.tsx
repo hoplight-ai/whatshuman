@@ -125,7 +125,7 @@ export function SignupModal({ open, onClose }: Props) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={stage === "sending"}
-                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-foreground focus:outline-none"
+                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-base text-foreground focus:border-foreground focus:outline-none sm:text-sm"
                 placeholder="you@example.com"
                 required
               />
@@ -141,7 +141,7 @@ export function SignupModal({ open, onClose }: Props) {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 disabled={stage === "sending"}
-                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus:border-foreground focus:outline-none"
+                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-base text-foreground focus:border-foreground focus:outline-none sm:text-sm"
                 placeholder="readsharp"
                 minLength={2}
                 maxLength={20}

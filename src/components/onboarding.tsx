@@ -1,7 +1,13 @@
 import { useState } from "react";
 import type { Register } from "@/lib/supabase";
 
-const AGE_BUCKETS = ["under 25", "25-40", "40-60", "60+"] as const;
+// value is what the database accepts (its age_bucket check refuses anything else).
+const AGE_BUCKETS = [
+  { value: "under_25", label: "under 25" },
+  { value: "25_to_40", label: "25-40" },
+  { value: "40_to_60", label: "40-60" },
+  { value: "60_plus", label: "60+" },
+] as const;
 const REGISTERS: { value: Register; label: string }[] = [
   { value: "academic", label: "Academic" },
   { value: "business", label: "Business" },
@@ -47,15 +53,15 @@ export function Onboarding({ onDone }: { onDone: (r: OnboardingResult) => void }
           <div className="grid grid-cols-2 gap-2">
             {AGE_BUCKETS.map((b) => (
               <button
-                key={b}
-                onClick={() => setAge((cur) => (cur === b ? null : b))}
+                key={b.value}
+                onClick={() => setAge((cur) => (cur === b.value ? null : b.value))}
                 className={`rounded-lg border px-3 py-2 text-sm transition-colors ${
-                  age === b
+                  age === b.value
                     ? "border-foreground bg-foreground text-background"
                     : "border-border bg-background text-foreground hover:bg-accent"
                 }`}
               >
-                {b}
+                {b.label}
               </button>
             ))}
           </div>

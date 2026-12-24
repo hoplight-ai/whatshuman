@@ -79,7 +79,7 @@ function LeaderboardPage() {
     <main className="min-h-[100dvh] bg-background text-foreground">
       <ThemeToggle />
       <div className="mx-auto max-w-2xl px-6 py-10 fade-in">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between pr-10 min-[780px]:pr-0">
           <h1 className="font-serif text-3xl text-foreground">Leaderboard</h1>
           <Link
             to="/"
@@ -109,7 +109,7 @@ function LeaderboardPage() {
         )}
 
         {rows !== null && rows.length > 0 && (
-          <div className="mt-6 overflow-hidden rounded-xl border border-border">
+          <div className="mt-6 overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead className="bg-muted/60 text-xs text-muted-foreground">
                 <tr>
