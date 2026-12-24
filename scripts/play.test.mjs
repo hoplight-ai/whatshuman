@@ -441,10 +441,14 @@ test("a double tap on the way to the next phrase does not vote on it", async () 
   await guess(page, human ? "AI" : "Human"); // a wrong guess: one wide button leads on
   const next = page.locator("button:enabled", { hasText: /^(Got it|Next phrase)$/ });
   await next.scrollIntoViewIfNeeded();
-  await next.click();
-  // The second tap of a double tap, on whatever is there now.
-  await page.waitForTimeout(100);
-  await button(page, "Human").click();
+  // Both taps are timed inside the page: 120 ms apart, the second on whatever is there by then.
+  await next.evaluate((b) => {
+    b.click();
+    setTimeout(
+      () => [...document.querySelectorAll("button")].find((x) => x.textContent === "Human").click(),
+      120,
+    );
+  });
   await page.waitForTimeout(500);
   assert.equal(data.votes.length, 1, "the second tap voted on a phrase nobody had read");
   await button(page, "Human").click();
