@@ -171,3 +171,11 @@ test("the round line matches how the code grows rounds", () => {
   const onboarding = readFileSync(join(root, "src", "components", "onboarding.tsx"), "utf8");
   assert.ok(!onboarding.includes("30 short phrases"), "the first screen still promises 30 phrases");
 });
+
+// item_4033, 2026-12-24: the first screen promised a comparison with "others like you", but the game
+// ranks everyone on one shared board and never compares by age or kind of writing.
+test("the first screen promises no comparison the game does not make", () => {
+  const onboarding = readFileSync(join(root, "src", "components", "onboarding.tsx"), "utf8");
+  assert.ok(!/others like you|people like you|players like you|stack up/i.test(onboarding), "the first screen promises a comparison by kind of player");
+  assert.ok(onboarding.includes("Two optional questions about you. Your answers are saved with your guesses."), "the first screen does not say what the two questions are for");
+});

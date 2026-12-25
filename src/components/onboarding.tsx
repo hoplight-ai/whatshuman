@@ -45,7 +45,7 @@ export function Onboarding({ onDone }: { onDone: (r: OnboardingResult) => void }
 
       <div className="mt-8 rounded-xl border border-border bg-card p-5">
         <p className="text-sm text-card-foreground">
-          First — a couple of optional questions so we can show you how you stack up against others like you.
+          Two optional questions about you. Your answers are saved with your guesses.
         </p>
 
         <div className="mt-6">
