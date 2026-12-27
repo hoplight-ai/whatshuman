@@ -6,9 +6,10 @@ import { JoinBoard } from "@/components/join-board";
 /** On the results screen: this player's place on the leaderboard, or the way onto it. */
 export function BoardSpot() {
   const [board, setBoard] = useState<Board | null>(null);
+  const [joined, setJoined] = useState(false);
   const load = useCallback(() => {
     // The round's results stand without it, so a board that cannot be read shows nothing here.
-    fetchBoard().then(setBoard, () => setBoard(null));
+    fetchBoard().then(setBoard, () => {});
   }, []);
   useEffect(load, [load]);
 
@@ -31,9 +32,17 @@ export function BoardSpot() {
           </span>
           {link}
         </div>
+      ) : joined ? (
+        // The name saved; the board has not come back yet, or could not be read.
+        <p className="text-foreground">You're on the leaderboard. {link}</p>
       ) : (
         <>
-          <JoinBoard onJoined={load} />
+          <JoinBoard
+            onJoined={() => {
+              setJoined(true);
+              load();
+            }}
+          />
           <p className="mt-3">{link}</p>
         </>
       )}

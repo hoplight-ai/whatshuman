@@ -14,6 +14,10 @@
 -- Undo: drop function public.whatshuman_join(uuid, text); drop function public.whatshuman_board(uuid);
 --       drop table public.whatshuman_players;
 
+begin;
+-- Pointing at sessions takes a brief lock on it. If the game is busy this gives up and changes nothing.
+set local lock_timeout = '3s';
+
 create table if not exists public.whatshuman_players (
   session_id uuid primary key references public.sessions (id) on delete cascade,
   name       text not null check (name ~ '^[A-Za-z0-9_]{2,20}$'),
@@ -34,44 +38,49 @@ stable
 security definer
 set search_path = ''
 as $$
-  with guesses as (
-    select v.session_id, v.was_correct,
-           row_number() over (partition by v.session_id order by v.voted_at, v.id)
-             - row_number() over (partition by v.session_id, v.was_correct order by v.voted_at, v.id) as run
+  with totals as (
+    select v.session_id, count(*) as played, count(*) filter (where v.was_correct) as correct
     from public.votes v
     join public.whatshuman_players p on p.session_id = v.session_id and not p.hidden
-  ),
-  streaks as (
-    select session_id, max(len) as best
-    from (select session_id, run, count(*) as len from guesses where was_correct group by session_id, run) r
-    group by session_id
-  ),
-  totals as (
-    select session_id, count(*) as played, count(*) filter (where was_correct) as correct
-    from guesses group by session_id having count(*) >= 10
+    group by v.session_id having count(*) >= 10
   ),
   ranked as (
-    select t.session_id, p.name, t.played, coalesce(s.best, 0) as best,
-           round(100.0 * t.correct / t.played)::int as accuracy,
+    select t.session_id, p.name, t.played, round(100.0 * t.correct / t.played)::int as accuracy,
            row_number() over (
              order by (t.correct + 5.0) / (t.played + 10.0) desc, t.played desc, p.joined_at, p.session_id
            ) as rank
     from totals t
     join public.whatshuman_players p on p.session_id = t.session_id
-    left join streaks s on s.session_id = t.session_id
   ),
-  listed as (
-    select rank, session_id = p_session as me,
-           jsonb_build_object('rank', rank, 'name', name, 'accuracy', accuracy, 'played', played,
-                              'streak', best, 'me', coalesce(session_id = p_session, false)) as line
-    from ranked
+  -- Only the rows that are shown have their guesses read in order, for the longest run of right ones.
+  shown as (
+    select r.*, coalesce(r.session_id = p_session, false) as me,
+           coalesce((
+             select max(len) from (
+               select count(*) as len
+               from (
+                 select v.was_correct,
+                        row_number() over (order by v.voted_at, v.id)
+                          - row_number() over (partition by v.was_correct order by v.voted_at, v.id) as run
+                 from public.votes v where v.session_id = r.session_id
+               ) g
+               where g.was_correct group by g.run
+             ) runs
+           ), 0) as streak
+    from ranked r
+    where r.rank <= 10 or r.session_id = p_session
+  ),
+  lines as (
+    select rank, me, jsonb_build_object('rank', rank, 'name', name, 'accuracy', accuracy, 'played', played,
+                                        'streak', streak, 'me', me) as line
+    from shown
   )
   select jsonb_build_object(
     'qualify', 10,
     'players', (select count(*) from ranked),
     'played', (select count(*) from public.votes where session_id = p_session),
-    'top', coalesce((select jsonb_agg(line order by rank) from listed where rank <= 10), '[]'::jsonb),
-    'me', (select line from listed where me)
+    'top', coalesce((select jsonb_agg(line order by rank) from lines where rank <= 10), '[]'::jsonb),
+    'me', (select line from lines where me)
   );
 $$;
 
@@ -84,14 +93,21 @@ set search_path = ''
 as $$
 declare
   v_name  text := btrim(coalesce(p_name, ''));
-  -- Read the way a person would: case, underscores and number-for-letter swaps set aside.
-  v_plain text := translate(replace(lower(v_name), '_', ''), '013457', 'oieast');
+  -- Number-for-letter swaps set aside, then read two ways: word by word, and with underscores gone.
+  v_plain text := translate(lower(v_name), '013457', 'oieast');
+  v_flat  text := replace(v_plain, '_', '');
 begin
   if v_name !~ '^[A-Za-z0-9_]{2,20}$' then
     return jsonb_build_object('ok', false, 'why', 'shape');
   end if;
-  if v_plain ~ '(nigg|fagg|kike|spick|chink|gook|trann|retard|hitler|nazi|kkk|cunt|fuck|shit|bitch|whore|slut|penis|vagina|porn)'
-     or v_plain in ('admin', 'administrator', 'moderator', 'mod', 'hoplight', 'fag', 'dyke', 'coon', 'wetback', 'rape', 'rapist', 'dick', 'cock') then
+  -- Anywhere: strings no ordinary name holds. Whole words only: the ones that sit inside real names
+  -- (Nazir, Matsushita, Pornchai, Tran_Nguyen, who_reads).
+  if v_flat ~ '(nigg|fagg|retard|hitler|kkk|cunt|fuck|bitch|tranny|wetback|childporn)'
+     or (string_to_array(v_plain, '_') || v_flat) && array[
+       'fag', 'fags', 'dyke', 'dykes', 'coon', 'coons', 'spic', 'spics', 'spick', 'spicks', 'chink', 'chinks',
+       'gook', 'gooks', 'kike', 'kikes', 'negro', 'negros', 'nazi', 'nazis', 'whore', 'whores', 'slut', 'sluts',
+       'rape', 'raped', 'rapist', 'shit', 'shits', 'shithead', 'porn', 'porno', 'penis', 'vagina', 'dick', 'cock',
+       'admin', 'administrator', 'moderator', 'mod', 'hoplight'] then
     return jsonb_build_object('ok', false, 'why', 'blocked');
   end if;
   if (select count(*) from public.votes where session_id = p_session) < 10 then
@@ -109,3 +125,5 @@ revoke all on function public.whatshuman_board(uuid) from public;
 revoke all on function public.whatshuman_join(uuid, text) from public;
 grant execute on function public.whatshuman_board(uuid) to anon, authenticated;
 grant execute on function public.whatshuman_join(uuid, text) to anon, authenticated;
+
+commit;

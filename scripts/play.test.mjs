@@ -365,6 +365,25 @@ test("a finished round offers a place on the leaderboard, and a name takes it", 
   await context.close();
 });
 
+test("a name that saved is confirmed even when the board cannot be read back", async () => {
+  let reads = 0;
+  const hooks = {
+    before: async (url, req, route) => {
+      if (!url.pathname.includes("whatshuman_board") || req.method() === "OPTIONS") return false;
+      reads += 1;
+      if (reads === 1) return false;
+      await route.abort();
+      return true;
+    },
+  };
+  const { context, page } = await open({ hooks });
+  await playRound(page);
+  await page.getByLabel("Put your name on the leaderboard").fill("quiet_line");
+  await button(page, "Add me").click();
+  await page.getByText("You're on the leaderboard.").waitFor();
+  await context.close();
+});
+
 test("a taken name and a name with a space each say what to do, and nothing is lost", async () => {
   const { context, page } = await open({ takenNames: ["alice"] });
   await playRound(page);
