@@ -112,13 +112,13 @@ test("two people cannot hold one name, whatever the capitals; a player can chang
 test("names that are not names, or are slurs in disguise, are refused", () => {
   for (const n of ["", "a", "a b", "x".repeat(21), "<b>hi</b>", "drop;"])
     assert.equal(joinAs(1, n).why, "shape", n);
-  const slurs = ["n1gg3r", "N_i_g_g_a", "h1tler", "s_h_1_t", "SPIC", "fags", "c00ns", "big_nazi"];
-  for (const n of [...slurs, "Admin", "hoplight_admin"])
+  const slurs = ["n1gg3r", "N_i_g_g_a", "h1tler", "s_h_1_t", "SPIC", "fags", "c00ns", "big_nazi", "nazi88", "chink22", "whore69"];
+  for (const n of [...slurs, "Admin", "admin1", "hoplight_admin", "dick", "mod_2"])
     assert.equal(joinAs(1, n).why, "blocked", n);
   // Real names, and things a reader might pick, that hold a bad word by accident.
   const fine = ["Dickens_fan", "Hancock", "raccoon", "grape_soda", "therapist", "who_reads"];
   const names = ["Nazir", "Nazia", "Tran_Nguyen", "Yoshito", "Matsushita", "Siriporn", "Kikelomo"];
-  for (const n of [...fine, ...names, "who_really_knows", "mango_ok"])
+  for (const n of [...fine, ...names, "who_really_knows", "mango_ok", "Moby_Dick", "Philip_K_Dick", "modern_7"])
     assert.equal(joinAs(1, n).ok, true, n);
   joinAs(1, "early_bird");
 });

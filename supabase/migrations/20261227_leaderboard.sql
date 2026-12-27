@@ -96,6 +96,9 @@ declare
   -- Number-for-letter swaps set aside, then read two ways: word by word, and with underscores gone.
   v_plain text := translate(lower(v_name), '013457', 'oieast');
   v_flat  text := replace(v_plain, '_', '');
+  -- The whole name with any number on the end dropped: nazi88, admin1.
+  v_whole text := translate(replace(regexp_replace(lower(v_name), '[0-9_]+$', ''), '_', ''), '013457', 'oieast');
+  v_words text[] := string_to_array(v_plain, '_') || regexp_split_to_array(lower(v_name), '[^a-z]+') || v_flat || v_whole;
 begin
   if v_name !~ '^[A-Za-z0-9_]{2,20}$' then
     return jsonb_build_object('ok', false, 'why', 'shape');
@@ -103,11 +106,12 @@ begin
   -- Anywhere: strings no ordinary name holds. Whole words only: the ones that sit inside real names
   -- (Nazir, Matsushita, Pornchai, Tran_Nguyen, who_reads).
   if v_flat ~ '(nigg|fagg|retard|hitler|kkk|cunt|fuck|bitch|tranny|wetback|childporn)'
-     or (string_to_array(v_plain, '_') || v_flat) && array[
+     or v_words && array[
        'fag', 'fags', 'dyke', 'dykes', 'coon', 'coons', 'spic', 'spics', 'spick', 'spicks', 'chink', 'chinks',
        'gook', 'gooks', 'kike', 'kikes', 'negro', 'negros', 'nazi', 'nazis', 'whore', 'whores', 'slut', 'sluts',
-       'rape', 'raped', 'rapist', 'shit', 'shits', 'shithead', 'porn', 'porno', 'penis', 'vagina', 'dick', 'cock',
-       'admin', 'administrator', 'moderator', 'mod', 'hoplight'] then
+       'rape', 'raped', 'rapist', 'shit', 'shits', 'shithead', 'porn', 'porno', 'penis', 'vagina',
+       'admin', 'administrator', 'moderator', 'hoplight']
+     or v_whole in ('dick', 'cock', 'mod') then -- alone only: Moby_Dick and Philip_K_Dick are welcome
     return jsonb_build_object('ok', false, 'why', 'blocked');
   end if;
   if (select count(*) from public.votes where session_id = p_session) < 10 then
