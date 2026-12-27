@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Onboarding, type OnboardingResult } from "@/components/onboarding";
@@ -9,8 +9,6 @@ import { supabaseConfigured } from "@/lib/supabase";
 import { getSessionId } from "@/lib/session";
 import { createSession, fetchRoundPhrases, markSeen, recordVote, recordVoteExplanation, ROUND_LENGTH, nextRoundLength } from "@/lib/game";
 import { readStored, writeStored } from "@/lib/storage";
-import { useAuthUser, signOut } from "@/lib/auth";
-import { applyRoundStats, attachSessionToUser, ensureProfile, fetchProfile, getPendingSignup, clearPendingSignup, type UserProfile } from "@/lib/profiles";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -58,70 +56,7 @@ function Index() {
   const [brokenStreak, setBrokenStreak] = useState<number | null>(null);
   const [lastVoteId, setLastVoteId] = useState<string | null>(null);
   const [prevAccuracy, setPrevAccuracy] = useState<number | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const { user } = useAuthUser();
-  const navigate = useNavigate();
-  const lastStatsRoundRef = useRef<number>(0);
-  const postAuthHandledRef = useRef<boolean>(false);
   const attemptedVotesRef = useRef<Set<string>>(new Set());
-
-  // Post-magic-link bootstrap: when ?postauth=1 is present and we have a user,
-  // create the profile row from the pending signup blob and redirect to /leaderboard.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("postauth") !== "1") return;
-    if (!user || postAuthHandledRef.current) return;
-    postAuthHandledRef.current = true;
-    (async () => {
-      const pending = getPendingSignup();
-      if (pending) {
-        const res = await ensureProfile(user.id, pending);
-        if (res.error) {
-          console.error("[postauth] ensureProfile error:", res.error);
-        }
-        clearPendingSignup();
-      }
-      try {
-        await attachSessionToUser(getSessionId(), user.id);
-      } catch (e) {
-        console.error("[postauth] attachSessionToUser failed:", e);
-      }
-      url.searchParams.delete("postauth");
-      window.history.replaceState({}, "", url.pathname + url.search + url.hash);
-      navigate({ to: "/leaderboard" });
-    })();
-  }, [user, navigate]);
-
-  // Keep profile in sync with auth state.
-  useEffect(() => {
-    if (!user) {
-      setProfile(null);
-      return;
-    }
-    fetchProfile(user.id).then((p) => setProfile(p));
-  }, [user]);
-
-  // Push stats to user_profiles exactly once per finished round.
-  useEffect(() => {
-    if (stage !== "done") return;
-    if (!user) return;
-    if (lastStatsRoundRef.current === roundNumber) return;
-    lastStatsRoundRef.current = roundNumber;
-    const correct = votes.filter((v) => v.correct).length;
-    const played = votes.length;
-    (async () => {
-      await applyRoundStats(user.id, correct, played, maxStreak);
-      const p = await fetchProfile(user.id);
-      setProfile(p);
-    })();
-  }, [stage, user, roundNumber, votes, maxStreak]);
-
-  // While authenticated, transparently attach the active session to this user.
-  useEffect(() => {
-    if (!user) return;
-    attachSessionToUser(getSessionId(), user.id).catch(() => {});
-  }, [user]);
 
   // Boot
   useEffect(() => {
@@ -277,32 +212,6 @@ function Index() {
     <main className="min-h-[100dvh] bg-background text-foreground">
       <ThemeToggle />
 
-      {/* Header nav: Leaderboard link + auth state. Sits below ThemeToggle (top-right). */}
-      <div className="fixed left-4 top-4 z-40 flex items-center gap-3 text-xs">
-        {user && (
-          <Link
-            to="/leaderboard"
-            className="rounded-full border border-border bg-card/80 px-3 py-1.5 text-foreground backdrop-blur hover:bg-accent"
-          >
-            Leaderboard
-          </Link>
-        )}
-        {user && profile && (
-          <span className="hidden text-muted-foreground sm:inline">
-            {profile.username}
-          </span>
-        )}
-        {user && (
-          <button
-            onClick={() => signOut()}
-            className="text-muted-foreground hover:text-foreground"
-            aria-label="Sign out"
-          >
-            Sign out
-          </button>
-        )}
-      </div>
-
       {stage === "loading" && (
         <div className="flex min-h-[100dvh] items-center justify-center">
           <p className="text-sm text-muted-foreground">Loading…</p>
@@ -346,7 +255,6 @@ function Index() {
           onPlayAgain={handlePlayAgain}
           prevAccuracy={prevAccuracy}
           roundNumber={roundNumber}
-          isAuthenticated={!!user}
         />
       )}
     </main>

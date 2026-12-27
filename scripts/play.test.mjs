@@ -333,28 +333,123 @@ test("the share box can be closed on a phone held sideways", async () => {
   await context.close();
 });
 
+const line = (rank, name, over = {}) => ({
+  rank, name, accuracy: 90 - rank, played: 40, streak: 7, me: false, ...over,
+});
+
 test("the leaderboard's last column can be reached on a phone", async () => {
-  const leaderboard = [
-    {
-      rank: 1,
-      username: "a_twenty_letter_name",
-      accuracy: 91.2,
-      total_played: 1250,
-      best_streak: 31,
-      total_correct: 1140,
-      user_id: "u1",
+  const board = {
+    qualify: 10, players: 1, me: null,
+    top: [line(1, "a_twenty_letter_name", { accuracy: 91, played: 1250, streak: 31 })],
+  };
+  const { context, page } = await open({ path: "/leaderboard", board });
+  const cell = page.getByRole("cell", { name: "31" });
+  const box = await cell.boundingBox(); // on screen as it opens, with nothing to scroll
+  assert.ok(box.x >= 0 && box.x + box.width <= 375, `the streak ends at ${box.x + box.width}px`);
+  await context.close();
+});
+
+// WHBOARD1, 2026-12-27: the leaderboard, with a name and no account.
+test("a finished round offers a place on the leaderboard, and a name takes it", async () => {
+  const { context, page, data } = await open();
+  await playRound(page);
+  await page.getByLabel("Put your name on the leaderboard").fill("sharp_reader");
+  await button(page, "Add me").click();
+  await page.getByText("#1").waitFor();
+  assert.match(await page.locator("main").innerText(), /sharp_reader, you're #1 of 1/);
+  const join = data.requests.find((r) => r.table === "rpc/whatshuman_join");
+  assert.equal(join.method, "POST");
+  await page.getByRole("link", { name: "See the leaderboard" }).click();
+  await page.getByRole("cell", { name: /sharp_reader/ }).waitFor();
+  assert.equal(await page.getByLabel("Put your name on the leaderboard").count(), 0);
+  await context.close();
+});
+
+test("a name that saved is confirmed even when the board cannot be read back", async () => {
+  let reads = 0;
+  const hooks = {
+    before: async (url, req, route) => {
+      if (!url.pathname.includes("whatshuman_board") || req.method() === "OPTIONS") return false;
+      reads += 1;
+      if (reads === 1) return false;
+      await route.abort();
+      return true;
     },
-  ];
-  const { context, page } = await open({ path: "/leaderboard", leaderboard });
-  await page.getByText("a_twenty_letter_name").waitFor();
-  const lost = await page.locator("table").evaluate((t) => {
-    const box = t.parentElement;
-    return (
-      box.scrollWidth > box.clientWidth &&
-      !["auto", "scroll"].includes(getComputedStyle(box).overflowX)
-    );
+  };
+  const { context, page } = await open({ hooks });
+  await playRound(page);
+  await page.getByLabel("Put your name on the leaderboard").fill("quiet_line");
+  await button(page, "Add me").click();
+  await page.getByText("You're on the leaderboard.").waitFor();
+  await context.close();
+});
+
+test("a taken name and a name with a space each say what to do, and nothing is lost", async () => {
+  const { context, page } = await open({ takenNames: ["alice"] });
+  await playRound(page);
+  const field = page.getByLabel("Put your name on the leaderboard");
+  await field.fill("Alice");
+  await button(page, "Add me").click();
+  await page.getByText("Someone already has that name").waitFor();
+  assert.equal(await field.inputValue(), "Alice");
+  await field.fill("al ice");
+  await button(page, "Add me").click();
+  await page.getByText("with no spaces").waitFor();
+  await context.close();
+});
+
+test("someone who has not finished a round is told how many guesses are left", async () => {
+  const { context, page } = await open({ path: "/leaderboard" });
+  await page.getByText("Make 10 more guesses and you can add your name").waitFor();
+  await page.getByText("The first spot is open").waitFor();
+  await context.close();
+});
+
+test("a player outside the top ten sees their row under it", async () => {
+  const me = line(14, "still_learning", { me: true });
+  const top = Array.from({ length: 10 }, (_, i) => line(i + 1, `player_${i + 1}`));
+  const { context, page } = await open({
+    path: "/leaderboard",
+    board: { qualify: 10, players: 14, top, me },
   });
-  assert.ok(!lost, "the table is cut off and cannot be scrolled");
+  await page.getByText("your place").waitFor();
+  assert.match(await page.locator("tbody tr").last().innerText(), /14[\s\S]*still_learning/);
+  await context.close();
+});
+
+test("a leaderboard that cannot load says so and can be tried again, and never spoils the results", async () => {
+  let down = true;
+  const hooks = {
+    before: async (url, req, route) => {
+      if (!down || !url.pathname.includes("whatshuman_board") || req.method() === "OPTIONS") return false;
+      await route.fulfill({ status: 500, headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: "{}" });
+      return true;
+    },
+  };
+  const board = await open({ path: "/leaderboard", hooks });
+  await board.page.getByText("The leaderboard didn't load.").waitFor();
+  down = false;
+  await button(board.page, "Try again").click();
+  await board.page.getByText("The first spot is open").waitFor();
+  await board.context.close();
+  down = true;
+  const game = await open({ hooks });
+  await playRound(game.page);
+  await button(game.page, "Share").waitFor();
+  assert.equal(await game.page.getByLabel("Put your name on the leaderboard").count(), 0);
+  await game.context.close();
+});
+
+test("the first screen and the results lead to the leaderboard; nothing sits beside the streak", async () => {
+  const link = (page) => page.getByRole("link", { name: /leaderboard/i });
+  const first = await open({ onboarded: false });
+  await link(first.page).waitFor();
+  await first.context.close();
+  const { context, page } = await open();
+  await button(page, "Human").waitFor();
+  assert.equal(await link(page).count(), 0);
+  await playRound(page);
+  await link(page).waitFor();
   await context.close();
 });
 
@@ -377,7 +472,7 @@ test("tipoff words still show once a phrase has many votes", async () => {
 async function loadModule(name, databaseUrl) {
   const { build } = await import("esbuild");
   const out = await build({
-    entryPoints: [new URL(`../src/lib/${name}.ts`, import.meta.url).pathname],
+    entryPoints: [new URL(`../src/lib/${name}.ts`, import.meta.url).pathname].map(decodeURIComponent), // a folder name may hold a space
     bundle: true,
     write: false,
     format: "esm",
@@ -415,23 +510,6 @@ test("a vote whose reply stops half-way is given up on too", async () => {
   server.closeAllConnections();
   server.close();
   assert.equal(result, "gave up");
-});
-
-test("a username with an underscore is checked as typed", async () => {
-  // The sign-up box is not reachable yet, so its check is run on its own.
-  const { isUsernameAvailable } = await loadModule("profiles", "https://db.example");
-  const realFetch = globalThis.fetch;
-  let asked;
-  globalThis.fetch = async (url) => (
-    (asked = new URL(url).searchParams.get("username")),
-    new Response("[]", { status: 200 })
-  );
-  try {
-    await isUsernameAvailable("a_b");
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-  assert.equal(asked, "ilike.a\\_b");
 });
 
 test("a double tap on the way to the next phrase does not vote on it", async () => {

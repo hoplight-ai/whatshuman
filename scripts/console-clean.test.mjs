@@ -119,10 +119,9 @@ test("the leaderboard's title names What's Human?", async () => {
   assert.equal(seen.title, "Leaderboard: What's Human?");
 });
 
-// The leaderboard's data view is missing from the live database (a 404 from Supabase,
-// reported separately), which logs a console error this repo cannot fix. Until it is
-// applied, this page is held to no uncaught exceptions, which is where a hydration
-// mismatch shows.
+// The stand-in here answers every call with an empty list, so the page logs that the board did not
+// load. It is held to no uncaught exceptions, which is where a hydration mismatch shows; what the
+// board shows is held by play.test.mjs.
 test("the leaderboard loads with no uncaught exceptions", async () => {
   const errors = (await consoleErrorsAt("/leaderboard")).filter((e) => e.startsWith("uncaught:"));
   assert.deepEqual(errors, [], `uncaught exceptions at /leaderboard:\n${errors.join("\n")}`);

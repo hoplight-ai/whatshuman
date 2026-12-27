@@ -68,6 +68,12 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node --test scripts/hosting.test.mjs
 
+      # 2026-12-27. The leaderboard's database file on a throwaway Postgres (the runner has one):
+      # who can join, how players rank, and that the public key reads no player's session id.
+      - name: leaderboard database rules
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node --test scripts/board-sql.test.mjs
+
       - name: play the game
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: npx playwright install --with-deps chromium && node --test scripts/play.test.mjs

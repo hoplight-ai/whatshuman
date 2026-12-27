@@ -1,79 +1,39 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
-import { useAuthUser } from "@/lib/auth";
-import { fetchProfile, type UserProfile } from "@/lib/profiles";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { JoinBoard } from "@/components/join-board";
+import { fetchBoard, type Board, type BoardRow } from "@/lib/board";
 
 export const Route = createFileRoute("/leaderboard")({
   head: () => ({
     meta: [
       { title: "Leaderboard: What's Human?" },
-      { name: "description", content: "See who's reading sharpest. Top players ranked by accuracy and volume." },
+      {
+        name: "description",
+        content: "The players who are best at telling human writing from AI writing.",
+      },
       { property: "og:title", content: "Leaderboard: What's Human?" },
-      { property: "og:description", content: "See who's reading sharpest." },
+      { property: "og:description", content: "Who can tell human writing from AI writing." },
     ],
   }),
   component: LeaderboardPage,
 });
 
-interface LeaderboardRow {
-  rank: number;
-  username: string;
-  accuracy: number;
-  total_played: number;
-  best_streak: number;
-  total_correct: number;
-  user_id: string;
-}
-
-const QUALIFY_PLAYS = 50;
-
 function LeaderboardPage() {
-  const { user, loading: authLoading } = useAuthUser();
-  const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      // Read the leaderboard view: it already filters/orders by score and only
-      // includes qualified players (>= QUALIFY_PLAYS). Pull a generous slice so
-      // we can pin the user's row even if they're outside the top 10.
-      const { data, error: viewErr } = await supabase
-        .from("leaderboard")
-        .select("rank, username, accuracy, total_played, best_streak, total_correct, user_id")
-        .order("rank", { ascending: true })
-        .limit(500);
-      if (cancelled) return;
-      if (viewErr) {
-        setError(viewErr.message);
-        setRows([]);
-        return;
-      }
-      setRows((data ?? []) as LeaderboardRow[]);
-    }
-    load();
-    return () => {
-      cancelled = true;
-    };
+  const load = useCallback(() => {
+    setFailed(false);
+    fetchBoard().then(setBoard, (e) => {
+      console.error("[leaderboard] failed:", e);
+      setFailed(true);
+    });
   }, []);
+  useEffect(load, [load]);
 
-  useEffect(() => {
-    if (!user) {
-      setProfile(null);
-      return;
-    }
-    fetchProfile(user.id).then((p) => setProfile(p));
-  }, [user]);
-
-  const top10 = rows?.slice(0, 10) ?? [];
-  const myRow = rows?.find((r) => user && r.user_id === user.id) ?? null;
-  const myInTop10 = !!(myRow && top10.some((r) => r.user_id === myRow.user_id));
-  const qualified = !!myRow;
-  const playsToGo =
-    profile && profile.total_played < QUALIFY_PLAYS ? QUALIFY_PLAYS - profile.total_played : 0;
+  const me = board?.me ?? null;
+  const toGo = board ? board.qualify - board.played : 0;
 
   return (
     <main className="min-h-[100dvh] bg-background text-foreground">
@@ -89,49 +49,57 @@ function LeaderboardPage() {
           </Link>
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
-          Ranked by accuracy and volume. Minimum {QUALIFY_PLAYS} plays to qualify.
+          Ranked by accuracy. The more you guess, the more it counts.
         </p>
 
-        {error && (
-          <div className="mt-6 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            Couldn't load leaderboard: {error}
+        {failed && (
+          <div className="mt-6 rounded-xl border border-border bg-card/60 p-6 text-center text-sm text-muted-foreground">
+            The leaderboard didn't load.{" "}
+            <button onClick={load} className="text-foreground underline underline-offset-4">
+              Try again
+            </button>
           </div>
         )}
 
-        {rows === null && !error && (
+        {!board && !failed && (
           <div className="mt-10 text-center text-sm text-muted-foreground">Loading…</div>
         )}
 
-        {rows !== null && rows.length === 0 && !error && (
-          <div className="mt-10 rounded-xl border border-border bg-card/60 p-6 text-center text-sm text-muted-foreground">
-            No qualified players yet. Be the first.
-          </div>
-        )}
-
-        {rows !== null && rows.length > 0 && (
+        {board && !failed && board.top.length > 0 && (
           <div className="mt-6 overflow-x-auto rounded-xl border border-border">
             <table className="w-full text-sm">
               <thead className="bg-muted/60 text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 text-left font-medium">#</th>
-                  <th className="border-l border-border px-3 py-2 text-left font-medium">Player</th>
-                  <th className="border-l border-border px-3 py-2 text-right font-medium">Accuracy</th>
-                  <th className="border-l border-border px-3 py-2 text-right font-medium">Plays</th>
-                  <th className="border-l border-border px-3 py-2 text-right font-medium">Streak</th>
+                  <th className="px-2 py-2 text-left font-medium sm:px-3">#</th>
+                  <th className="border-l border-border px-2 py-2 text-left font-medium sm:px-3">
+                    Player
+                  </th>
+                  <th className="border-l border-border px-2 py-2 text-right font-medium sm:px-3">
+                    Accuracy
+                  </th>
+                  <th className="border-l border-border px-2 py-2 text-right font-medium sm:px-3">
+                    Guesses
+                  </th>
+                  <th className="border-l border-border px-2 py-2 text-right font-medium sm:px-3">
+                    Streak
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {top10.map((r, i) => (
-                  <Row key={r.user_id} row={r} zebra={i % 2 === 1} highlight={user?.id === r.user_id} />
+                {board.top.map((r, i) => (
+                  <Row key={r.rank} row={r} zebra={i % 2 === 1} />
                 ))}
-                {myRow && !myInTop10 && (
+                {me && !board.top.some((r) => r.me) && (
                   <>
                     <tr>
-                      <td colSpan={5} className="border-t border-border bg-muted/30 px-3 py-1 text-center text-xs text-muted-foreground">
-                        … your rank …
+                      <td
+                        colSpan={5}
+                        className="border-t border-border bg-muted/30 px-3 py-1 text-center text-xs text-muted-foreground"
+                      >
+                        … your place …
                       </td>
                     </tr>
-                    <Row row={myRow} zebra={false} highlight />
+                    <Row row={me} zebra={false} />
                   </>
                 )}
               </tbody>
@@ -139,18 +107,22 @@ function LeaderboardPage() {
           </div>
         )}
 
-        {!authLoading && !qualified && (
-          <div className="mt-6 rounded-xl border border-border bg-card/60 p-4 text-center text-sm text-muted-foreground">
-            {!user ? (
-              <>
-                Sign up and play {QUALIFY_PLAYS} phrases to qualify for the leaderboard.
-              </>
-            ) : playsToGo > 0 ? (
-              <>
-                Play {playsToGo} more {playsToGo === 1 ? "phrase" : "phrases"} to qualify for the leaderboard.
-              </>
+        {board && !failed && !me && (
+          <div className="mt-6 rounded-xl border border-border bg-card/60 p-4 text-sm text-muted-foreground">
+            {board.top.length === 0 && (
+              <p className="mb-3 text-center text-foreground">
+                No names yet. The first spot is open.
+              </p>
+            )}
+            {toGo <= 0 ? (
+              <JoinBoard onJoined={load} />
             ) : (
-              <>You're qualified — your row will appear after the next refresh.</>
+              <p className="text-center">
+                Make {toGo} more {toGo === 1 ? "guess" : "guesses"} and you can add your name.{" "}
+                <Link to="/" className="text-foreground underline underline-offset-4">
+                  Play a round
+                </Link>
+              </p>
             )}
           </div>
         )}
@@ -159,19 +131,35 @@ function LeaderboardPage() {
   );
 }
 
-function Row({ row, zebra, highlight }: { row: LeaderboardRow; zebra: boolean; highlight: boolean }) {
-  const base = highlight ? "bg-cyan-500/10" : zebra ? "bg-muted/30" : "";
-  const rankWeight = highlight ? "font-semibold text-cyan-700 dark:text-cyan-300" : "text-foreground";
+function Row({ row, zebra }: { row: BoardRow; zebra: boolean }) {
+  const base = row.me ? "bg-cyan-500/10" : zebra ? "bg-muted/30" : "";
+  const rankWeight = row.me ? "font-semibold text-cyan-700 dark:text-cyan-300" : "text-foreground";
   return (
     <tr className={`border-t border-border ${base}`}>
-      <td className={`px-3 py-2 ${rankWeight}`}>{row.rank}</td>
-      <td className="border-l border-border px-3 py-2 text-foreground">
-        {row.username}
-        {highlight && <span className="ml-2 text-xs text-cyan-700 dark:text-cyan-300">you</span>}
+      <td className={`px-2 py-2 sm:px-3 ${rankWeight}`}>{row.rank}</td>
+      <td className="border-l border-border px-2 py-2 text-foreground [overflow-wrap:anywhere] sm:px-3">
+        {row.name.split("_").map((part, i) => (
+          // A long name on a phone breaks after an underscore before it breaks inside a word.
+          <Fragment key={i}>
+            {i > 0 && (
+              <>
+                _<wbr />
+              </>
+            )}
+            {part}
+          </Fragment>
+        ))}
+        {row.me && <span className="ml-2 text-xs text-cyan-700 dark:text-cyan-300">you</span>}
       </td>
-      <td className="border-l border-border px-3 py-2 text-right text-foreground">{Math.round(row.accuracy)}%</td>
-      <td className="border-l border-border px-3 py-2 text-right text-foreground">{row.total_played}</td>
-      <td className="border-l border-border px-3 py-2 text-right text-foreground">{row.best_streak}</td>
+      <td className="border-l border-border px-2 py-2 text-right text-foreground sm:px-3">
+        {row.accuracy}%
+      </td>
+      <td className="border-l border-border px-2 py-2 text-right text-foreground sm:px-3">
+        {row.played}
+      </td>
+      <td className="border-l border-border px-2 py-2 text-right text-foreground sm:px-3">
+        {row.streak}
+      </td>
     </tr>
   );
 }
