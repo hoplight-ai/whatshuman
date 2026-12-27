@@ -20,7 +20,7 @@ Push to `main`; the Vercel project is `whatshuman`.
 
 ## Where the data lives
 
-Supabase: the phrases, play sessions, votes, the reasons players give for a vote, player profiles and the leaderboard. The browser uses the anon (public) key; row-level security is the boundary. A known fixed bug to be aware of when touching votes: duplicate vote inserts (fixed in the superseded `whatshuman-2d088e16` lineage).
+Supabase: the phrases, play sessions, votes, the reasons players give for a vote, and the names on the leaderboard. The browser uses the anon (public) key; row-level security is the boundary. A known fixed bug to be aware of when touching votes: duplicate vote inserts (fixed in the superseded `whatshuman-2d088e16` lineage).
 
 ## Status
 

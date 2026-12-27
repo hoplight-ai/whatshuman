@@ -3,7 +3,7 @@ import html2canvas from "html2canvas";
 import type { Phrase, Register, SourceType } from "@/lib/supabase";
 import { lookupTell } from "@/lib/tells";
 import { ShareChooser, SITE_URL } from "@/components/share-chooser";
-import { SignupModal } from "@/components/signup-modal";
+import { BoardSpot } from "@/components/board-spot";
 
 export interface VoteLog {
   phrase: Phrase;
@@ -20,7 +20,6 @@ interface Props {
   onPlayAgain: () => void;
   prevAccuracy: number | null;
   roundNumber: number;
-  isAuthenticated: boolean;
 }
 
 interface Band {
@@ -112,7 +111,6 @@ export function EndScreen({
   onPlayAgain,
   prevAccuracy,
   roundNumber,
-  isAuthenticated,
 }: Props) {
   const total = votes.length;
   const correct = votes.filter((v) => v.correct).length;
@@ -134,7 +132,6 @@ export function EndScreen({
 
   const shareCardRef = useRef<HTMLDivElement>(null);
   const [chooserOpen, setChooserOpen] = useState(false);
-  const [signupOpen, setSignupOpen] = useState(false);
 
   // Generate the result PNG and trigger a download so the user can attach it
   // to LinkedIn (LinkedIn's share-offsite endpoint can't accept the image directly).
@@ -205,6 +202,8 @@ export function EndScreen({
           <div className="mt-1 text-sm text-muted-foreground">{band.sub}</div>
         </div>
       </div>
+
+      <BoardSpot />
 
       {/* Personal anchor */}
       {showAnchor && (
@@ -288,8 +287,6 @@ export function EndScreen({
         maxStreak={maxStreak}
         onLinkedIn={generateLinkedInPng}
       />
-
-      <SignupModal open={signupOpen} onClose={() => setSignupOpen(false)} />
     </div>
   );
 }

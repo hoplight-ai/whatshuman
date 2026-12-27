@@ -147,7 +147,23 @@ export async function fakeDatabase(
         return reply(201, null);
       }
       if (table === "vote_explanations") return reply(200, db.pastExplanations ?? []);
-      if (table === "leaderboard") return reply(200, db.leaderboard ?? []);
+      // The leaderboard's two functions, as supabase/migrations/20261227_leaderboard.sql answers them.
+      if (table === "rpc/whatshuman_board") {
+        const played = db.votes.filter((v) => v.session_id === body.p_session).length;
+        const board = db.board ?? { qualify: 10, players: 0, top: [], me: null };
+        return reply(200, { played, ...board });
+      }
+      if (table === "rpc/whatshuman_join") {
+        const name = body.p_name;
+        const no = (why) => reply(200, { ok: false, why });
+        if (!/^[A-Za-z0-9_]{2,20}$/.test(name)) return no("shape");
+        if ((db.takenNames ?? []).includes(name.toLowerCase())) return no("taken");
+        const mine = db.votes.filter((v) => v.session_id === body.p_session);
+        if (mine.length < 10) return no("plays");
+        const line = { rank: 1, name, accuracy: 60, played: mine.length, streak: 4, me: true };
+        db.board = { qualify: 10, players: 1, top: [line], me: line };
+        return reply(200, { ok: true });
+      }
       return reply(200, []);
     },
   );

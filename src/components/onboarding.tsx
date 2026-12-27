@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import type { Register } from "@/lib/supabase";
 
 // value is what the database accepts (its age_bucket check refuses anything else).
@@ -39,7 +40,10 @@ export function Onboarding({ onDone }: { onDone: (r: OnboardingResult) => void }
         </p>
         <p className="text-muted-foreground">
           Your job: trust your gut and call each one. We'll tally your score and show you how sharp your
-          ear really is.
+          ear really is.{" "}
+          <Link to="/leaderboard" className="underline underline-offset-4 hover:text-foreground">
+            See the leaderboard
+          </Link>
         </p>
       </div>
 
