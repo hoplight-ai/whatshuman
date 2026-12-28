@@ -1,0 +1,151 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
+
+// The privacy notice. Every sentence was checked against this code, the live database and the visit
+// counter (hoplight-site src/lib/signal.ts) on 2026-12-28. Change what the game keeps and this page
+// changes in the same commit.
+export const Route = createFileRoute("/privacy")({
+  head: () => ({
+    meta: [
+      { title: "Privacy: What's Human?" },
+      { name: "description", content: "What the game What's Human? saves, what it counts and what is public." },
+      { property: "og:title", content: "Privacy: What's Human?" },
+    ],
+  }),
+  component: PrivacyPage,
+});
+
+const MAIL = "whit@hoplight.ai";
+const Mail = () => (
+  <a href={`mailto:${MAIL}`} className="underline underline-offset-2">
+    {MAIL}
+  </a>
+);
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-8">
+      <h2 className="font-serif text-xl">{title}</h2>
+      <div className="mt-2 space-y-3 text-base leading-relaxed">{children}</div>
+    </section>
+  );
+}
+
+function PrivacyPage() {
+  return (
+    <main className="min-h-[100dvh] bg-background text-foreground">
+      <ThemeToggle />
+      <div className="mx-auto w-full max-w-xl px-6 py-12">
+        <h1 className="font-serif text-3xl">Privacy at What's Human?</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Last updated December 28, 2026</p>
+        <p className="mt-6 text-base leading-relaxed">
+          What's Human? is a game and a research project run by me, Whit Pendergast. Questions, or want something
+          deleted? Email <Mail />.
+        </p>
+
+        <Part title="The short version">
+          <p>
+            You can play without an account, and the game never asks for your email. Your guesses are saved under a
+            random code, not your name. If you put a name on the leaderboard, that name is stored with the code, and
+            everyone can see it.
+          </p>
+          <p>
+            I don't sell your information. The only promotion here is a line at the bottom of the page about another
+            tool from my company, Hoplight.
+          </p>
+        </Part>
+
+        <Part title="What the game saves">
+          <ul className="list-disc space-y-2 pl-5">
+            <li>Each guess, when you made it, and whether it was right.</li>
+            <li>Your age range and the kind of writing you do most, if you choose to answer.</li>
+            <li>A random code your browser creates, so your answers from one device stay together.</li>
+            <li>The leaderboard name you pick, if you pick one.</li>
+          </ul>
+          <p>What you tap or type under "What gave it away?" is not saved right now.</p>
+          <p>
+            Your browser also remembers settings, such as light or dark mode, and which phrases you've seen. No
+            cookies.
+          </p>
+        </Part>
+
+        <Part title="What I count about visits">
+          <p>
+            Which page was opened and when, how fast it loaded, how long it was open and how far you scrolled. Whether
+            you were on a phone, tablet or computer. Which buttons and links you tapped, including Human, AI and the
+            kind of writing you pick. Whether you copied something, sent a form or hit an error. The site or link that
+            sent you here, and the town, state or region, and country your connection appears to come from.
+          </p>
+          <p>
+            I don't save your internet address. It is used to make a code that changes every day, so I can count
+            visitors without following a visit from one day to the next. My company's other sites use the same daily
+            code. The companies that host the game may keep addresses in their logs for a while.
+          </p>
+          <p>
+            Some browsers send a "do not track" signal. The visit count does not respond to it. No advertising or
+            analytics company collects anything here.
+          </p>
+        </Part>
+
+        <Part title="What I use it for">
+          <p>
+            Running the game, showing how other players voted, and research into which signs of AI writing people
+            notice. I may publish combined results, never with anything that says who a player is.
+          </p>
+        </Part>
+
+        <Part title="What is public">
+          <p>How all players voted on each phrase, as percentages, with the number of votes.</p>
+          <p>
+            On the leaderboard, once you have made 10 guesses and picked a name: that name, your accuracy, how many
+            you've played and your best streak. Pick a name that isn't your real one if you'd rather stay anonymous.
+          </p>
+        </Part>
+
+        <Part title="Who else handles it">
+          <p>
+            Supabase stores the game's data and the visit counts. Vercel hosts the site. My company, Hoplight LLC, runs
+            the visit counting through its site, hoplight.ai. The page's lettering comes from Google Fonts, so Google
+            receives your internet address when the page loads. If you share your score, the site you share it to gets
+            what you send.
+          </p>
+        </Part>
+
+        <Part title="How long I keep it">
+          <p>
+            Guesses and visit counts have no end date today. A leaderboard name stays until you ask me to delete it.
+          </p>
+        </Part>
+
+        <Part title="Your choices">
+          <p>
+            Email me the leaderboard name and I'll delete it from the game's database. Ask, and I'll delete the guesses
+            saved with it too. Without a leaderboard name I can't tell which guesses are yours.
+          </p>
+          <p>
+            Clearing this site's data in your browser gives you a fresh start with a new code. It does not remove
+            guesses already saved or a name already on the leaderboard, so email me about the name first.
+          </p>
+        </Part>
+
+        <Part title="Children">
+          <p>
+            What's Human? isn't meant for children under 13. If a child under 13 put a name on the leaderboard, email me
+            and I'll delete it.
+          </p>
+        </Part>
+
+        <Part title="Changes">
+          <p>If I change this notice in a way that matters, I'll update the date at the top.</p>
+        </Part>
+
+        <p className="mt-10">
+          <Link to="/" className="underline underline-offset-2">
+            Back to the game
+          </Link>
+        </p>
+      </div>
+    </main>
+  );
+}

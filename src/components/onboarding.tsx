@@ -107,6 +107,12 @@ export function Onboarding({ onDone }: { onDone: (r: OnboardingResult) => void }
           Start game
         </button>
       </div>
+
+      <p className="mt-6 text-center text-xs text-muted-foreground">
+        <Link to="/privacy" className="underline underline-offset-4 hover:text-foreground">
+          Privacy
+        </Link>
+      </p>
     </div>
   );
 }

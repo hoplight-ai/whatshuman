@@ -6,7 +6,11 @@ repo's migration run, on Whit's typed yes, never from this repo.
 ## 20261227_leaderboard.sql: APPLIED 2026-12-27
 
 Applied as Rayli's `0322_whats_human_gets_a_leaderboard.sql` (run 52163957549) after Whit typed "SHIP IT".
-To take a name off the board, set `hidden = true` on its row in `public.whatshuman_players`.
+To hide a rude name, set `hidden = true` on its row in `public.whatshuman_players`.
+
+When a player asks to be removed, the privacy page (`src/routes/privacy.tsx`) promises deletion, not hiding:
+delete the row for that name in `public.whatshuman_players`, and when they ask for their guesses too, delete its
+row in `public.sessions`, after checking on the live database that its guesses go with it. Whit's yes each time.
 
 ## 20261224_table_permissions.sql: APPLIED 2026-12-24
 

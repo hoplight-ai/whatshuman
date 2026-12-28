@@ -126,6 +126,11 @@ function LeaderboardPage() {
             )}
           </div>
         )}
+        <p className="mt-8 text-center text-xs text-muted-foreground">
+          <Link to="/privacy" className="underline underline-offset-4 hover:text-foreground">
+            Privacy
+          </Link>
+        </p>
       </div>
     </main>
   );
