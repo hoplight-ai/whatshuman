@@ -440,6 +440,16 @@ test("a leaderboard that cannot load says so and can be tried again, and never s
   await game.context.close();
 });
 
+test("the first screen leads to the privacy page, which says who to email and leads back", async () => {
+  const { context, page } = await open({ onboarded: false });
+  await page.getByRole("link", { name: "Privacy", exact: true }).click();
+  await page.getByRole("heading", { name: "Privacy at What's Human?" }).waitFor();
+  assert.equal(await page.locator('a[href="mailto:whit@hoplight.ai"]').count(), 1);
+  await page.getByRole("link", { name: "Back to the game" }).click();
+  await button(page, "Start game").waitFor();
+  await context.close();
+});
+
 test("the first screen and the results lead to the leaderboard; nothing sits beside the streak", async () => {
   const link = (page) => page.getByRole("link", { name: /leaderboard/i });
   const first = await open({ onboarded: false });

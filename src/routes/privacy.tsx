@@ -37,11 +37,13 @@ function PrivacyPage() {
     <main className="min-h-[100dvh] bg-background text-foreground">
       <ThemeToggle />
       <div className="mx-auto w-full max-w-xl px-6 py-12">
-        <h1 className="font-serif text-3xl">Privacy at What's Human?</h1>
+        <h1 className="font-serif text-3xl">
+          Privacy at <span className="whitespace-nowrap">What's Human?</span>
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">Last updated December 28, 2026</p>
         <p className="mt-6 text-base leading-relaxed">
-          What's Human? is a game and a research project run by me, Whit Pendergast. Questions, or want something
-          deleted? Email <Mail />.
+          What's Human? is a game and a research project run by me, Whit Pendergast. Questions? Email <Mail />. Want
+          something deleted? Email me your leaderboard name.
         </p>
 
         <Part title="The short version">
@@ -51,7 +53,11 @@ function PrivacyPage() {
             everyone can see it.
           </p>
           <p>
-            I don't sell your information. The only promotion here is a line at the bottom of the page about another
+            I also count visits: the buttons you tap, how long you stay and the town your connection appears to come
+            from, under a separate code that changes every day.
+          </p>
+          <p>
+            I don't sell your information. The only promotion is a line at the bottom of the game's pages about another
             tool from my company, Hoplight.
           </p>
         </Part>
@@ -71,22 +77,31 @@ function PrivacyPage() {
         </Part>
 
         <Part title="What I count about visits">
+          <ul className="list-disc space-y-2 pl-5">
+            <li>Which page was opened and when, how fast it loaded, how long it was open and how far you scrolled.</li>
+            <li>Whether you were on a phone, tablet or computer.</li>
+            <li>Which buttons and links you tapped, including Human, AI and the kind of writing you pick.</li>
+            <li>Whether you copied something, sent a form or hit an error.</li>
+            <li>The site or link that sent you here.</li>
+            <li>The town, state or region, and country your connection appears to come from.</li>
+          </ul>
           <p>
-            Which page was opened and when, how fast it loaded, how long it was open and how far you scrolled. Whether
-            you were on a phone, tablet or computer. Which buttons and links you tapped, including Human, AI and the
-            kind of writing you pick. Whether you copied something, sent a form or hit an error. The site or link that
-            sent you here, and the town, state or region, and country your connection appears to come from.
+            Some browsers send a "do not track" signal. The visit count does not respond to it.
           </p>
+        </Part>
+
+        <Part title="Your internet address">
           <p>
             I don't save your internet address. It is used to make a code that changes every day, so I can count
             visitors without following a visit from one day to the next. My company's other sites use the same daily
-            code. The companies that host the game may keep addresses in their logs for a while.
-            The random code that holds your guesses together is separate and does not change daily.
+            code. The random code that holds your guesses together is separate and does not change daily.
           </p>
           <p>
-            Some browsers send a "do not track" signal. The visit count does not respond to it. There are no
-            advertising trackers here and no outside analytics service. Google does receive your internet address,
+            The companies that host the game may keep addresses in their logs for a while. Google receives yours too,
             because the page's lettering comes from Google Fonts.
+          </p>
+          <p>
+            There are no advertising trackers here and no outside analytics service.
           </p>
         </Part>
 
@@ -111,8 +126,8 @@ function PrivacyPage() {
         <Part title="Who else handles it">
           <p>
             Supabase stores the game's data and the visit counts. Vercel hosts the site. My company, Hoplight LLC, runs
-            the visit counting through its site, hoplight.ai. Google supplies the lettering. If you share your score, the site you share it to gets
-            what you send.
+            the visit counting through its site, hoplight.ai. Google supplies the lettering. If you share your score,
+            the site you share it to gets what you send.
           </p>
         </Part>
 
@@ -122,7 +137,7 @@ function PrivacyPage() {
           </p>
         </Part>
 
-        <Part title="Your choices">
+        <Part title="How to delete it">
           <p>
             Email me the leaderboard name and I'll delete it from the game's database. Ask, and I'll delete the guesses
             saved with it too. Without a leaderboard name I can't tell which guesses are yours.
@@ -145,7 +160,7 @@ function PrivacyPage() {
         </Part>
 
         <p className="mt-10">
-          <Link to="/" className="underline underline-offset-2">
+          <Link to="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
             Back to the game
           </Link>
         </p>
