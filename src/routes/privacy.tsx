@@ -61,7 +61,7 @@ function PrivacyPage() {
             <li>Each guess, when you made it, and whether it was right.</li>
             <li>Your age range and the kind of writing you do most, if you choose to answer.</li>
             <li>A random code your browser creates, so your answers from one device stay together.</li>
-            <li>The leaderboard name you pick, if you pick one.</li>
+            <li>The leaderboard name you pick, if you pick one, and when you picked it.</li>
           </ul>
           <p>What you tap or type under "What gave it away?" is not saved right now.</p>
           <p>
@@ -96,7 +96,10 @@ function PrivacyPage() {
         </Part>
 
         <Part title="What is public">
-          <p>How all players voted on each phrase, as percentages, with the number of votes.</p>
+          <p>
+            How all players voted on each phrase, as percentages, with the number of votes. Someone technical could also
+            read the single guesses behind those numbers, but not who made them or when.
+          </p>
           <p>
             On the leaderboard, once you have made 10 guesses and picked a name: that name, your accuracy, how many
             you've played and your best streak. Pick a name that isn't your real one if you'd rather stay anonymous.
