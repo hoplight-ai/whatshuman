@@ -81,10 +81,12 @@ function PrivacyPage() {
             I don't save your internet address. It is used to make a code that changes every day, so I can count
             visitors without following a visit from one day to the next. My company's other sites use the same daily
             code. The companies that host the game may keep addresses in their logs for a while.
+            The random code that holds your guesses together is separate and does not change daily.
           </p>
           <p>
-            Some browsers send a "do not track" signal. The visit count does not respond to it. No advertising or
-            analytics company collects anything here.
+            Some browsers send a "do not track" signal. The visit count does not respond to it. There are no
+            advertising trackers here and no outside analytics service. Google does receive your internet address,
+            because the page's lettering comes from Google Fonts.
           </p>
         </Part>
 
@@ -109,8 +111,7 @@ function PrivacyPage() {
         <Part title="Who else handles it">
           <p>
             Supabase stores the game's data and the visit counts. Vercel hosts the site. My company, Hoplight LLC, runs
-            the visit counting through its site, hoplight.ai. The page's lettering comes from Google Fonts, so Google
-            receives your internet address when the page loads. If you share your score, the site you share it to gets
+            the visit counting through its site, hoplight.ai. Google supplies the lettering. If you share your score, the site you share it to gets
             what you send.
           </p>
         </Part>
