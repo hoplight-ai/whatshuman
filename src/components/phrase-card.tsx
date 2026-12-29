@@ -298,7 +298,7 @@ export function PhraseCard({
             disabled={!canAdvance || savingExplanation}
             className="rounded-xl border border-foreground bg-foreground/90 px-4 py-4 text-base font-semibold text-background hover:bg-foreground disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {savingExplanation ? "Saving…" : "Save & continue"}
+            {savingExplanation ? "Sending…" : "Continue"}
           </button>
         </div>
       ) : (

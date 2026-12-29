@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { joinBoard } from "@/lib/board";
 
 /** One field and one button: a name for the leaderboard. */
@@ -20,9 +21,19 @@ export function JoinBoard({ onJoined }: { onJoined: () => void }) {
 
   return (
     <form onSubmit={submit} className="text-left">
-      <label htmlFor="board-name" className="text-sm font-medium text-foreground">
-        Put your name on the leaderboard
-      </label>
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor="board-name" className="text-sm font-medium text-foreground">
+          Put your name on the leaderboard
+        </label>
+        {/* A new tab, because leaving the results screen loses the round. */}
+        <Link
+          to="/privacy"
+          target="_blank"
+          className="shrink-0 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        >
+          Privacy
+        </Link>
+      </div>
       <div className="mt-2 flex gap-2">
         <input
           id="board-name"

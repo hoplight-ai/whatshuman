@@ -10,7 +10,8 @@ To hide a rude name, set `hidden = true` on its row in `public.whatshuman_player
 
 When a player asks to be removed, the privacy page (`src/routes/privacy.tsx`) promises deletion, not hiding:
 delete the row for that name in `public.whatshuman_players`, and when they ask for their guesses too, delete its
-row in `public.sessions`, after checking on the live database that its guesses go with it. Whit's yes each time.
+row in `public.sessions`: its guesses and its name go with it (both links delete on cascade, read from the live
+database's structure 2026-12-28). Deleting only the name leaves the guesses. Whit's yes each time.
 
 ## 20261224_table_permissions.sql: APPLIED 2026-12-24
 

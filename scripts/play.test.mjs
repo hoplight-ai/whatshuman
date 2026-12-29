@@ -450,6 +450,31 @@ test("the first screen leads to the privacy page, which says who to email and le
   await context.close();
 });
 
+test("the results link the privacy page beside the name field, and the round stays on screen", async () => {
+  const { context, page } = await open();
+  await playRound(page);
+  await page.getByLabel("Put your name on the leaderboard").waitFor();
+  const [notice] = await Promise.all([
+    context.waitForEvent("page"),
+    page.getByRole("link", { name: "Privacy", exact: true }).click(),
+  ]);
+  await notice.getByRole("heading", { name: "Privacy at What's Human?" }).waitFor();
+  assert.equal(await page.getByText("Round complete").count(), 1);
+  await context.close();
+});
+
+test("the button under What gave it away? does not promise to save", async () => {
+  const { context, page } = await open();
+  await button(page, "Human").waitFor();
+  const text = await page.locator("p.font-serif").first().innerText();
+  await guess(page, text.includes("human") ? "Human" : "AI");
+  await page.getByText("What gave it away?").waitFor();
+  assert.equal(await page.getByRole("button", { name: /save/i }).count(), 0);
+  await button(page, "Continue").click();
+  await page.getByText(/^2 \/ \d+$/).waitFor();
+  await context.close();
+});
+
 test("the first screen and the results lead to the leaderboard; nothing sits beside the streak", async () => {
   const link = (page) => page.getByRole("link", { name: /leaderboard/i });
   const first = await open({ onboarded: false });

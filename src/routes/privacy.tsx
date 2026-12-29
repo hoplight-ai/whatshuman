@@ -69,7 +69,10 @@ function PrivacyPage() {
             <li>A random code your browser creates, so your answers from one device stay together.</li>
             <li>The leaderboard name you pick, if you pick one, and when you picked it.</li>
           </ul>
-          <p>What you tap or type under "What gave it away?" is not saved right now.</p>
+          <p>
+            What you tap or type under "What gave it away?" is sent to the game's database when you press Continue. The
+            database does not keep it right now.
+          </p>
           <p>
             Your browser also remembers settings, such as light or dark mode, and which phrases you've seen. No
             cookies.
@@ -93,8 +96,8 @@ function PrivacyPage() {
         <Part title="Your internet address">
           <p>
             I don't save your internet address. It is used to make a code that changes every day, so I can count
-            visitors without following a visit from one day to the next. My company's other sites use the same daily
-            code. The random code that holds your guesses together is separate and does not change daily.
+            visitors without following a visit from one day to the next. Most of my company's other sites use the same
+            daily code, so visits to two of them on one day can be matched. The random code that holds your guesses together is separate and does not change daily.
           </p>
           <p>
             The companies that host the game may keep addresses in their logs for a while. Google receives yours too,
@@ -140,7 +143,8 @@ function PrivacyPage() {
         <Part title="How to delete it">
           <p>
             Email me the leaderboard name and I'll delete it from the game's database. Ask, and I'll delete the guesses
-            saved with it too. Without a leaderboard name I can't tell which guesses are yours.
+            saved with it too. Without a leaderboard name I can't tell which guesses are yours. I can't match
+            visit records to a name, so they stay.
           </p>
           <p>
             Clearing this site's data in your browser gives you a fresh start with a new code. It does not remove
@@ -150,8 +154,8 @@ function PrivacyPage() {
 
         <Part title="Children">
           <p>
-            What's Human? isn't meant for children under 13. If a child under 13 put a name on the leaderboard, email me
-            and I'll delete it.
+            What's Human? isn't meant for children under 13. If your child under 13 played, email me their
+            leaderboard name and I'll delete it and their guesses.
           </p>
         </Part>
 
