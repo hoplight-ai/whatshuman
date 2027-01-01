@@ -48,6 +48,17 @@ test("the build exists", () => {
   assert.ok(existsSync(join(client, "_shell.html")), "run npm run build first");
 });
 
+test("the page names a tab icon, a home-screen icon and a manifest, and each file is served", () => {
+  const html = read("_shell.html");
+  for (const [rel, file, px] of [["icon", "icon-192.png", 192], ["apple-touch-icon", "apple-touch-icon.png", 180]]) {
+    const tag = (html.match(/<link[^>]*>/g) || []).find((t) => t.includes(`rel="${rel}"`));
+    assert.ok(tag?.includes(`href="/${file}"`), `${rel} link missing`);
+    assert.deepEqual(pngSize(readFileSync(join(client, file))), { w: px, h: px });
+  }
+  assert.match(html, /<link[^>]*rel="manifest"[^>]*>/);
+  for (const i of JSON.parse(read("manifest.json")).icons) assert.ok(existsSync(join(client, i.src.slice(1))), i.src);
+});
+
 test("robots.txt is a real file that allows all and names the sitemap", () => {
   assert.ok(existsSync(join(client, "robots.txt")), "dist/client/robots.txt missing");
   const body = read("robots.txt");
